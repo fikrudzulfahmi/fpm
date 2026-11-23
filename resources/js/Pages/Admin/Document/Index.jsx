@@ -4,6 +4,7 @@ import AppLayout from '../../../Layouts/AppLayout';
 import ConfirmDialog from '../../../Components/ConfirmDialog';
 import Field from '../../../Components/Field';
 import Modal from '../../../Components/Modal';
+import { useToast } from '../../../Components/Toast';
 
 const EMPTY = {
     title: '',
@@ -19,6 +20,8 @@ export default function DocumentIndex({ documents = [], competitions = [], categ
     const [panel, setPanel] = useState(null); // 'create'
     const [editing, setEditing] = useState(null);
     const [deleting, setDeleting] = useState(null);
+
+    const toast = useToast();
 
     const createForm = useForm({ ...EMPTY });
     const editForm = useForm({ ...EMPTY });
@@ -51,7 +54,9 @@ export default function DocumentIndex({ documents = [], competitions = [], categ
             onSuccess: () => {
                 createForm.reset();
                 setPanel(null);
+                toast.success('Berkas diunggah dan sudah tampil di halaman unduhan.');
             },
+            onError: () => toast.error('Berkas gagal diunggah. Periksa isian dan ukuran berkas.'),
         });
     };
 
@@ -61,7 +66,11 @@ export default function DocumentIndex({ documents = [], competitions = [], categ
         editForm.post(`/admin/berkas/${editing.id}`, {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => setEditing(null),
+            onSuccess: () => {
+                setEditing(null);
+                toast.success('Berkas diperbarui.');
+            },
+            onError: () => toast.error('Perubahan gagal disimpan.'),
         });
     };
 
@@ -69,7 +78,10 @@ export default function DocumentIndex({ documents = [], competitions = [], categ
         const doc = deleting;
         setDeleting(null);
         if (doc) {
-            router.delete(`/admin/berkas/${doc.id}`, { preserveScroll: true });
+            router.delete(`/admin/berkas/${doc.id}`, {
+                preserveScroll: true,
+                onSuccess: () => toast.success('Berkas dihapus.'),
+            });
         }
     };
 
