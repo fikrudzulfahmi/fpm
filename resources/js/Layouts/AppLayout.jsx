@@ -29,6 +29,7 @@ const icons = {
     users: 'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z',
     flag: 'M3 3v18m0-13.5h9.75l1.5 3h6v9h-6l-1.5-3H3',
     certificate: 'M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.746 3.746 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z',
+    download: 'M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3',
     menu: 'M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5',
     chevronLeft: 'M15.75 19.5L8.25 12l7.5-7.5',
     chevronRight: 'M8.25 4.5l7.5 7.5-7.5 7.5',
@@ -142,14 +143,17 @@ export default function AppLayout({ title, children }) {
                   { href: '/admin/sekolah', label: 'Master Sekolah', icon: icons.school },
                   { href: '/admin/akun', label: 'Akun Panitia & PJ Lomba', icon: icons.users },
                   { href: '/admin/sertifikat', label: 'Sertifikat & Piagam', icon: icons.certificate },
+                  { href: '/admin/berkas', label: 'Berkas & Unduhan', icon: icons.download },
               ]
             : [
                   { href: '/dashboard', label: 'Dashboard', icon: icons.home },
                   { href: '/admin/nilai', label: 'Penilaian', icon: icons.trophy },
+                  { href: '/unduh', label: 'Berkas Unduhan', icon: icons.download },
               ]
         : [
               { href: '/dashboard', label: 'Dashboard', icon: icons.home },
               { href: '/daftar', label: 'Pendaftaran Baru', icon: icons.plus },
+              { href: '/unduh', label: 'Berkas Unduhan', icon: icons.download },
           ];
 
     const current = (href) => url === href || url.startsWith(`${href}/`) || url.startsWith(`${href}?`);

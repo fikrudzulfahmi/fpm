@@ -52,6 +52,7 @@ const NAV = [
     { href: '/', hash: '', label: 'Beranda' },
     { href: '/lomba', hash: '', label: 'Cabang Lomba' },
     { href: '/hasil', hash: '', label: 'Hasil' },
+    { href: '/unduh', hash: '', label: 'Unduhan' },
     { href: '/', hash: '#jadwal', label: 'Jadwal' },
     { href: '/', hash: '#alur', label: 'Alur' },
     { href: '/', hash: '#faq', label: 'FAQ' },
@@ -368,6 +369,9 @@ export default function GuestLayout({ title, children }) {
                                 </li>
                                 <li>
                                     <Link href="/lomba">Cabang lomba</Link>
+                                </li>
+                                <li>
+                                    <Link href="/unduh">Juknis &amp; kisi-kisi</Link>
                                 </li>
                                 <li>
                                     <a href="/#jadwal">Timeline kegiatan</a>

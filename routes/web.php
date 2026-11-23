@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\CertificateSettingController;
 use App\Http\Controllers\Admin\CompetitionController;
+use App\Http\Controllers\Admin\DocumentController as AdminDocumentController;
 use App\Http\Controllers\Admin\ParticipantController;
 use App\Http\Controllers\Admin\CriterionController;
 use App\Http\Controllers\Admin\EventController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\ClaimController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LetterController;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\RegistrationController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +31,10 @@ Route::get('/', [PublicController::class, 'index'])->name('home');
 Route::get('/lomba', [PublicController::class, 'lomba'])->name('lomba.index');
 Route::get('/lomba/{competition:slug}', [PublicController::class, 'show'])->name('lomba.show');
 Route::get('/hasil', [PublicController::class, 'hasil'])->name('hasil');
+Route::get('/unduh', [DocumentController::class, 'index'])->name('unduh.index');
+Route::get('/unduh/{document}/berkas', [DocumentController::class, 'download'])
+    ->middleware('throttle:60,1')
+    ->name('unduh.file');
 
 /*
 |--------------------------------------------------------------------------
@@ -200,6 +206,12 @@ Route::middleware(['auth', 'admin', 'full-admin'])
             ->name('sertifikat.latar.destroy');
         Route::get('/sertifikat/pratinjau', [CertificateSettingController::class, 'preview'])
             ->name('sertifikat.pratinjau');
+
+        // Berkas unduhan (juknis, kisi-kisi, lampiran)
+        Route::get('/berkas', [AdminDocumentController::class, 'index'])->name('berkas.index');
+        Route::post('/berkas', [AdminDocumentController::class, 'store'])->name('berkas.store');
+        Route::put('/berkas/{document}', [AdminDocumentController::class, 'update'])->name('berkas.update');
+        Route::delete('/berkas/{document}', [AdminDocumentController::class, 'destroy'])->name('berkas.destroy');
 
         // Koreksi nilai akhir (katrol) — hanya panitia penuh.
         Route::post('/nilai/koreksi', [ScoreController::class, 'adjust'])->name('nilai.adjust');
