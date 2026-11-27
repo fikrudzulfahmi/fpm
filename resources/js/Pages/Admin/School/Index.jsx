@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '../../../Layouts/AppLayout';
-import { pageLinkLabel } from '../../../lib/format';
+import { pageLinkLabel, waLink } from '../../../lib/format';
 import Modal from '../../../Components/Modal';
 import ConfirmDialog from '../../../Components/ConfirmDialog';
 import TablePagination from '../../../Components/TablePagination';
@@ -15,7 +15,7 @@ function StatCard({ label, value, accent }) {
     );
 }
 
-function SchoolRow({ school, onEdit, onRelease, onDelete }) {
+function SchoolRow({ school, onEdit, onRelease, onDelete, onReset }) {
     return (
         <tr className="align-top">
             <td className="px-4 py-3">
@@ -51,6 +51,15 @@ function SchoolRow({ school, onEdit, onRelease, onDelete }) {
                     >
                         Edit
                     </button>
+                    {school.is_claimed && school.account && (
+                        <button
+                            type="button"
+                            onClick={() => onReset(school)}
+                            className="rounded-lg bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 ring-1 ring-inset ring-sky-200 hover:bg-sky-100"
+                        >
+                            Reset sandi
+                        </button>
+                    )}
                     {school.is_claimed && (
                         <button
                             type="button"
@@ -79,6 +88,33 @@ export default function SchoolIndex({ schools, filters = {}, counts = {} }) {
     const [panel, setPanel] = useState(null); // 'create' | 'import' | 'edit'
     const [editing, setEditing] = useState(null);
     const [confirmAction, setConfirmAction] = useState(null); // { type: 'release'|'delete', school }
+    const [resetResult, setResetResult] = useState(null); // sandi baru hasil reset
+    const [resettingId, setResettingId] = useState(null);
+    const [copied, setCopied] = useState(false);
+
+    const resetPassword = (school) => {
+        setResettingId(school.id);
+        setCopied(false);
+        router.post(`/admin/sekolah/${school.id}/reset-sandi`, {}, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                const result = page.props.flash?.reset_password ?? null;
+                setResetResult(result);
+            },
+            onFinish: () => setResettingId(null),
+        });
+    };
+
+    const copyPassword = async () => {
+        const text = resetResult?.password ?? '';
+
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied(true);
+        } catch {
+            setCopied(false);
+        }
+    };
 
     const createForm = useForm({ npsn: '', school_name: '', address: '' });
     const editForm = useForm({ npsn: '', school_name: '', address: '' });
@@ -386,6 +422,7 @@ export default function SchoolIndex({ schools, filters = {}, counts = {} }) {
                                     onEdit={startEdit}
                                     onRelease={release}
                                     onDelete={destroy}
+                                    onReset={resetPassword}
                                 />
                             ))}
                             {rows.length === 0 && (
@@ -401,6 +438,75 @@ export default function SchoolIndex({ schools, filters = {}, counts = {} }) {
 
                 <TablePagination paginator={schools} label="sekolah" />
             </div>
+            <Modal
+                open={Boolean(resetResult)}
+                onClose={() => {
+                    setResetResult(null);
+                    setCopied(false);
+                }}
+                title="Sandi baru dibuat"
+                subtitle={resetResult?.school}
+                footer={
+                    <>
+                        <button
+                            type="button"
+                            className="btn btn--ghost btn--sm"
+                            onClick={() => {
+                                setResetResult(null);
+                                setCopied(false);
+                            }}
+                        >
+                            Tutup
+                        </button>
+                        {resetResult?.whatsapp && (
+                            <a
+                                href={waLink(
+                                    resetResult.whatsapp,
+                                    `Halo ${resetResult.school}. Akun FPM XII Anda sudah direset.\nUsername: ${resetResult.username}\nSandi baru: ${resetResult.password}\nSilakan login lalu ganti sandi.`,
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="btn btn--dark btn--sm"
+                            >
+                                Kirim via WhatsApp
+                            </a>
+                        )}
+                    </>
+                }
+            >
+                <div className="space-y-3 text-sm text-slate-700">
+                    <p>
+                        Sandi akun operator <b>{resetResult?.school}</b> sudah diganti. Sandi ini hanya tampil
+                        sekarang, jadi salin atau kirim dulu sebelum menutup jendela ini.
+                    </p>
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                        <p className="text-xs uppercase tracking-wide text-slate-400">Username</p>
+                        <p className="font-mono text-sm text-slate-900">{resetResult?.username}</p>
+                        {resetResult?.email && (
+                            <p className="mt-1 text-xs text-slate-500">Email: {resetResult.email}</p>
+                        )}
+                    </div>
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+                        <p className="text-xs uppercase tracking-wide text-emerald-700">Sandi baru</p>
+                        <p id="reset-password-value" className="select-all font-mono text-lg font-bold tracking-wider text-emerald-900">
+                            {resetResult?.password}
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={copyPassword}
+                            className="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-800 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
+                        >
+                            {copied ? 'Tersalin ✓' : 'Salin sandi'}
+                        </button>
+                        <span className="text-xs text-slate-500">
+                            Sesi lama akun ini sudah diputus; sekolah harus login ulang.
+                        </span>
+                    </div>
+                </div>
+            </Modal>
+
             <ConfirmDialog
                 open={Boolean(confirmAction)}
                 title={confirmAction?.type === 'release' ? 'Lepas klaim sekolah?' : 'Hapus sekolah?'}

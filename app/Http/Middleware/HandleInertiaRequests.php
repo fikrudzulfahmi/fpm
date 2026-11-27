@@ -61,6 +61,8 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
+                // Sekali tampil: sandi baru hasil reset panitia.
+                'reset_password' => fn () => $request->session()->get('reset_password'),
             ],
         ];
     }

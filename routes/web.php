@@ -162,6 +162,9 @@ Route::middleware(['auth', 'admin', 'full-admin'])
         Route::delete('/sekolah/{school}', [SchoolController::class, 'destroy'])->name('sekolah.destroy');
         Route::post('/sekolah/{school}/lepas-klaim', [SchoolController::class, 'release'])
             ->name('sekolah.release');
+        Route::post('/sekolah/{school}/reset-sandi', [SchoolController::class, 'resetPassword'])
+            ->middleware('throttle:20,1')
+            ->name('sekolah.reset-password');
 
         // Akun panitia & juri
         Route::get('/akun', [UserController::class, 'index'])->name('akun.index');

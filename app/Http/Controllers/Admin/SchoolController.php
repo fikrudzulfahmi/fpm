@@ -8,6 +8,9 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -128,6 +131,58 @@ class SchoolController extends Controller
         });
 
         return back()->with('success', "Klaim NPSN {$school->npsn} dilepas. Sekolah dapat klaim ulang.");
+    }
+
+    /**
+     * Reset kata sandi akun operator sekolah yang sudah klaim.
+     * Sandi dibuat acak di server lalu ditampilkan sekali ke panitia
+     * (tidak dikirim lewat email karena banyak sekolah memakai email bersama).
+     */
+    public function resetPassword(School $school): RedirectResponse
+    {
+        $user = User::where('school_id', $school->id)->where('role', 'school')->first();
+
+        if (! $user) {
+            return back()->with('error', 'Sekolah ini belum punya akun operator. Minta sekolah klaim NPSN dulu.');
+        }
+
+        $password = self::generatePassword();
+
+        $user->forceFill([
+            'password' => Hash::make($password),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        // Putus sesi lama supaya perangkat yang masih login tidak tetap aktif.
+        if (Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+
+        return back()->with('reset_password', [
+            'school' => $school->school_name,
+            'npsn' => $school->npsn,
+            'username' => $user->username,
+            'email' => $user->email,
+            'whatsapp' => $user->whatsapp,
+            'password' => $password,
+        ]);
+    }
+
+    /**
+     * Sandi acak 10 karakter tanpa huruf/angka mirip (i, l, o, 0, 1)
+     * supaya mudah diketik ulang dari layar ponsel.
+     */
+    private static function generatePassword(): string
+    {
+        $alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+        $max = strlen($alphabet) - 1;
+        $password = '';
+
+        for ($i = 0; $i < 10; $i++) {
+            $password .= $alphabet[random_int(0, $max)];
+        }
+
+        return $password;
     }
 
     /**
