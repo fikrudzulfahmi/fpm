@@ -108,9 +108,8 @@ export default function RegistrationShow({ registration }) {
                     </section>
 
                     <section className="panel panel--pad">
-                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <div className="mb-2">
                             <h3 className="panel__title">Pemeriksaan Dokumen</h3>
-                            <DocumentStatusBadge status={r.ai_status} />
                         </div>
                         <p className="whitespace-pre-line rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
                             {r.ai_notes || 'Belum ada catatan dari pemeriksaan dokumen.'}
