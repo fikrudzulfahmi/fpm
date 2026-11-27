@@ -286,10 +286,16 @@ class RegistrationController extends Controller
             return $registration;
         });
 
-        VerifyLetterJob::dispatch($registration);
+        // Verifikasi AI tidak dijalankan di jalur submit: di produksi queue=sync
+        // dan panggilan Gemini bisa >30 detik, sehingga request mati di tengah
+        // jalan padahal data sudah tersimpan. Panitia memicu pemeriksaan dari
+        // panel admin (otomatis saat detail dibuka / tombol "Periksa Ulang").
+        if (config('queue.default') !== 'sync') {
+            VerifyLetterJob::dispatch($registration);
+        }
 
         return redirect()->route('dashboard')
-            ->with('success', 'Pendaftaran terkirim. Surat rekomendasi sedang diperiksa otomatis.');
+            ->with('success', 'Pendaftaran terkirim. Surat rekomendasi akan diperiksa panitia.');
     }
 
     /**
@@ -314,7 +320,7 @@ class RegistrationController extends Controller
         }
 
         $registration->load([
-            'competition:id,name,slug,category_type,min_group_members,max_group_members',
+            'competition:id,name,slug,category_type,min_group_members,max_group_members,is_open',
             'school:id,npsn,school_name',
             'participants',
             'score',

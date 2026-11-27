@@ -79,7 +79,7 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 
 Route::middleware(['auth', 'school'])->group(function () {
     Route::get('/daftar', [RegistrationController::class, 'create'])->name('pendaftaran.create');
-    Route::post('/daftar', [RegistrationController::class, 'store'])->name('pendaftaran.store');
+    Route::post('/daftar', [RegistrationController::class, 'store'])->middleware('throttle:30,1')->name('pendaftaran.store');
 
     Route::get('/pendaftaran/{registration}', [RegistrationController::class, 'show'])
         ->name('pendaftaran.show');

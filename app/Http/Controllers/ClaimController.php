@@ -78,15 +78,20 @@ class ClaimController extends Controller
             'whatsapp' => ['required', 'string', 'max:20'],
         ]);
 
+        // Tolak lebih awal dengan pesan yang tampil di field NPSN, bukan halaman error 422.
+        $exists = School::where('npsn', trim($data['npsn']))->exists();
+
+        if (! $exists) {
+            return back()->withInput()->withErrors([
+                'npsn' => 'NPSN tidak terdaftar di data sekolah panitia. Periksa kembali atau hubungi admin FPM.',
+            ]);
+        }
+
         $user = DB::transaction(function () use ($data) {
             // Kunci baris sekolah supaya dua pendaftar bersamaan tidak sama-sama lolos.
             $school = School::where('npsn', trim($data['npsn']))->lockForUpdate()->first();
 
-            if (! $school) {
-                abort(422, 'NPSN tidak terdaftar di data sekolah panitia.');
-            }
-
-            if ($school->is_claimed || $school->user_id) {
+            if (! $school || $school->is_claimed || $school->user_id) {
                 return null;
             }
 

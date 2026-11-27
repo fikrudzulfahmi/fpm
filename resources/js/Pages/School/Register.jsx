@@ -102,6 +102,7 @@ function ParticipantRow({
                     error={rowError?.(index, 'gender')}
                     className="[&_label]:text-xs"
                 >
+                    <option value="">— Pilih —</option>
                     <option value="L">Laki-laki</option>
                     <option value="P">Perempuan</option>
                 </Field>
@@ -123,6 +124,10 @@ function ParticipantRow({
 
 export default function Register({ competitions = [], school }) {
     const { errors: pageErrors } = usePage().props;
+    // Error validasi sudah tampil di tiap field; daftar atas hanya untuk pesan tak terduga.
+    const unexpectedErrors = Object.entries(pageErrors ?? {})
+        .filter(([key]) => !/^(competition_id|group_name|companion_|letter|participants)/.test(key))
+        .flatMap(([, value]) => (Array.isArray(value) ? value : [value]));
 
     const [participantRows, setParticipantRows] = useState([emptyRow()]);
     const [nisnState, setNisnState] = useState({});
@@ -314,8 +319,8 @@ export default function Register({ competitions = [], school }) {
                 </p>
             </div>
 
-            {Object.keys(pageErrors ?? {}).length > 0 && (
-                <ErrorList errors={{ all: Object.values(pageErrors).flat() }} field="all" />
+            {unexpectedErrors.length > 0 && (
+                <ErrorList errors={{ all: unexpectedErrors }} field="all" />
             )}
 
             <form onSubmit={submit} className="space-y-5">
@@ -340,11 +345,7 @@ export default function Register({ competitions = [], school }) {
                                     <option key={c.id} value={c.id} disabled={Boolean(reason)}>
                                         {c.name} ({c.category_type === 'group' ? 'beregu' : 'individu'}) · sisa{' '}
                                         {c.remaining_global} global / {c.remaining_school} sekolah
-                                        {c.gender_mode === 'separate' && (
-                                            <span className="ml-1 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
-                                                P / W terpisah
-                                            </span>
-                                        )}
+                                        {c.gender_mode === 'separate' ? ' · putra/putri terpisah' : ''}
                                         {reason ? ' — tidak tersedia' : ''}
                                     </option>
                                 );

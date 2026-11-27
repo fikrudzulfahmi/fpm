@@ -36,7 +36,6 @@ export default function RegistrationDetail({ registration, enable_certificates, 
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={r.status} />
-                    <DocumentStatusBadge status={r.ai_status} />
                 </div>
             </div>
 
@@ -44,6 +43,14 @@ export default function RegistrationDetail({ registration, enable_certificates, 
                 <div className="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3">
                     <p className="text-sm font-semibold text-rose-900">Pendaftaran ditolak</p>
                     <p className="mt-1 text-sm text-rose-800">{r.rejection_reason}</p>
+                    {r.competition?.is_open && (
+                        <Link
+                            href="/daftar"
+                            className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-rose-700 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-800"
+                        >
+                            Perbaiki &amp; daftarkan ulang
+                        </Link>
+                    )}
                 </div>
             )}
 
@@ -100,7 +107,10 @@ export default function RegistrationDetail({ registration, enable_certificates, 
                             )}
                         </div>
                         <p className="mt-3 whitespace-pre-line rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                            {r.ai_notes || 'Belum ada catatan dari pemeriksaan dokumen.'}
+                            {r.ai_notes ||
+                                (r.ai_status === 'pending'
+                                    ? 'Surat rekomendasi belum diperiksa panitia. Hasil akan tampil di halaman ini.'
+                                    : 'Belum ada catatan dari pemeriksaan dokumen.')}
                         </p>
                     </section>
                 </div>

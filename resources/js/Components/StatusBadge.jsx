@@ -23,6 +23,8 @@ const aiStyles = {
     valid: 'badge--approved',
     warning: 'badge--pending',
     mismatch: 'badge--rejected',
+    error: 'badge--rejected',
+    skipped: 'badge--neutral',
 };
 
 export function DocumentStatusBadge({ status }) {
@@ -33,6 +35,8 @@ export function DocumentStatusBadge({ status }) {
         valid: 'Dokumen Sesuai',
         warning: 'Perlu dicek',
         mismatch: 'Dokumen Tidak Sesuai',
+        error: 'Pemeriksaan AI gagal',
+        skipped: 'Pemeriksaan AI dilewati',
     };
 
     return (

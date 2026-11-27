@@ -182,6 +182,8 @@ class RegistrationController extends Controller
     {
         $this->ensureCurrentEvent($registration);
 
+        set_time_limit(180);
+
         $verifier->verify($registration);
         $registration->refresh();
 
@@ -189,6 +191,8 @@ class RegistrationController extends Controller
             'valid' => 'Cocok',
             'warning' => 'Perlu dicek',
             'mismatch' => 'Tidak cocok',
+            'error' => 'gagal diperiksa (coba lagi)',
+            'skipped' => 'dilewati, periksa manual',
             default => $registration->ai_status,
         };
 

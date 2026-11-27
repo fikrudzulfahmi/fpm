@@ -33,6 +33,10 @@ class VerifyLetterJob implements ShouldQueue
 
     public function handle(): void
     {
+        // Gemini bisa butuh >30 detik; naikkan batas eksekusi supaya job yang
+        // berjalan setelah response terkirim tidak terbunuh di tengah jalan.
+        set_time_limit(150);
+
         App::make(RecommendationVerifier::class)->verify($this->registration);
     }
 }

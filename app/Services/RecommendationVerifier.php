@@ -95,8 +95,8 @@ TXT;
 
             try {
                 $response = Http::withQueryParameters(['key' => config('services.gemini.key')])
-                    ->connectTimeout(10)
-                    ->timeout(45)
+                    ->connectTimeout(5)
+                    ->timeout(30)
                     ->post($url, [
                         'contents' => [[
                             'parts' => [

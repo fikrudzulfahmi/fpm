@@ -27,6 +27,8 @@ export const aiStatusLabel = {
     valid: 'AI: cocok',
     warning: 'AI: perlu dicek',
     mismatch: 'AI: tidak cocok',
+    error: 'AI: gagal diperiksa',
+    skipped: 'AI: dilewati',
 };
 
 export function waLink(number, text = '') {
