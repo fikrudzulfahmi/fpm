@@ -129,6 +129,7 @@ export default function Register({ competitions = [], school }) {
         .filter(([key]) => !/^(competition_id|group_name|companion_|letter|participants)/.test(key))
         .flatMap(([, value]) => (Array.isArray(value) ? value : [value]));
 
+    const [attempted, setAttempted] = useState(false);
     const [participantRows, setParticipantRows] = useState([emptyRow()]);
     const [nisnState, setNisnState] = useState({});
     const fileRef = useRef(null);
@@ -295,6 +296,7 @@ export default function Register({ competitions = [], school }) {
     const rowError = (index, fieldName) => rowErrors[index]?.[fieldName];
 
     const submit = (e) => {
+        setAttempted(true);
         e.preventDefault();
         form.post('/daftar', {
             forceFormData: true,
@@ -304,6 +306,16 @@ export default function Register({ competitions = [], school }) {
 
     const missingGender = (form.data.participants ?? []).some((row) => !row.gender);
     const blocked = Boolean(lock) || conflictCount > 0 || tooFewMembers || tooManyMembers || missingGender;
+
+    // Nomor langkah mengikuti form: bagian "Data Grup" hanya muncul untuk lomba beregu.
+    const noGroup = isGroup ? 2 : null;
+    const noParticipants = isGroup ? 3 : 2;
+    const noCompanion = noParticipants + 1;
+    const noLetter = noCompanion + 1;
+
+    // Peringatan gender baru berwarna tegas setelah peserta mulai mengisi.
+    const genderHintActive = attempted
+        || (form.data.participants ?? []).some((row) => row.full_name || row.nisn);
 
     return (
         <AppLayout title="Pendaftaran Baru">
@@ -383,7 +395,7 @@ export default function Register({ competitions = [], school }) {
                 {/* 2. Nama grup */}
                 {isGroup && (
                     <section className="panel panel--pad">
-                        <h3 className="panel__title mb-3">2. Data Grup</h3>
+                        <h3 className="panel__title mb-3">{noGroup}. Data Grup</h3>
                         <Field
                             label="Nama Grup / Tim"
                             name="group_name"
@@ -402,7 +414,7 @@ export default function Register({ competitions = [], school }) {
                 <section className="panel panel--pad">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <h3 className="panel__title">
-                            {isGroup ? '3. Anggota Grup' : '3. Data Peserta'}
+                            {isGroup ? `${noParticipants}. Anggota Grup` : `${noParticipants}. Data Peserta`}
                         </h3>
                         <span className="text-xs text-slate-500">
                             {participantRows.length} peserta
@@ -450,8 +462,14 @@ export default function Register({ competitions = [], school }) {
                         </p>
                     )}
                     {missingGender && (
-                        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                            Lengkapi jenis kelamin setiap peserta sebelum mengirim pendaftaran.
+                        <p className={
+                            genderHintActive
+                                ? 'rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700'
+                                : 'rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500'
+                        }>
+                            {genderHintActive
+                                ? 'Lengkapi jenis kelamin setiap peserta sebelum mengirim pendaftaran.'
+                                : 'Jenis kelamin setiap peserta wajib dipilih, termasuk untuk anggota grup.'}
                         </p>
                     )}
 
@@ -464,7 +482,7 @@ export default function Register({ competitions = [], school }) {
 
                 {/* 4. Pendamping */}
                 <section className="panel panel--pad">
-                    <h3 className="panel__title mb-3">4. Pendamping</h3>
+                    <h3 className="panel__title mb-3">{noCompanion}. Pendamping</h3>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <Field
                             label="Nama Pendamping / Guru Pembina"
@@ -492,7 +510,7 @@ export default function Register({ competitions = [], school }) {
                 {/* 5. Surat rekomendasi */}
                 <section className="panel panel--pad">
                     <h3 className="panel__title mb-3">
-                        5. Surat Rekomendasi Kepala Sekolah
+                        {noLetter}. Surat Rekomendasi Kepala Sekolah
                     </h3>
 
                     <label className="block text-sm font-medium text-slate-700">
