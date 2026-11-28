@@ -38,9 +38,10 @@ class ExamController extends Controller
                 'year' => $event?->year,
             ],
             'schedule' => AuthController::publicSchedule(),
-            // Titik mode uji hanya ada bila penguji sudah membuka kunci (?k=)
-            // atau flag uji dinyalakan di server.
-            'guestHidden' => GuestTestController::allowed($request),
+            // Titik mode uji tampil bila flag uji menyala, sesi sudah membuka
+            // kunci, atau server punya kunci (klik akan meminta kunci dulu).
+            'guestHidden' => GuestTestController::allowed($request)
+                || filled(config('fpm.cbt_guest_test_key')),
         ]);
     }
 
