@@ -201,6 +201,7 @@ class PrintController extends Controller
             ->get(['id', 'name']);
 
         $attempts = OlympiadAttempt::query()
+            ->whereNotNull('participant_id')
             ->with([
                 'subject:id,name,passing_score',
                 'round:id,subject_id,name,sort_order',

@@ -21,6 +21,7 @@ use App\Http\Controllers\LetterController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\Cbt\AuthController as CbtAuthController;
 use App\Http\Controllers\Cbt\ExamController as CbtExamController;
+use App\Http\Controllers\Cbt\GuestTestController as CbtGuestController;
 use App\Http\Controllers\ElearningController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\RegistrationController;
@@ -73,6 +74,12 @@ Route::prefix('olimpiade')->name('cbt.')->group(function () {
         ->name('login.attempt');
     Route::post('/keluar', [CbtAuthController::class, 'logout'])->name('logout');
 
+    // Mode uji developer: attempt tamu tanpa akun, hanya bila flag aktif.
+    Route::get('/coba', [CbtGuestController::class, 'form'])->name('guest');
+    Route::post('/coba', [CbtGuestController::class, 'start'])
+        ->middleware('throttle:20,1')
+        ->name('guest.start');
+
     Route::middleware('cbt')->group(function () {
         Route::get('/ruang', [CbtExamController::class, 'dashboard'])->name('dashboard');
         Route::get('/babak/{round}', [CbtExamController::class, 'showRound'])->name('round');
@@ -80,16 +87,20 @@ Route::prefix('olimpiade')->name('cbt.')->group(function () {
             ->middleware('throttle:20,1')
             ->name('start');
 
-        Route::get('/ujian/{attempt:access_token}', [CbtExamController::class, 'attempt'])->name('attempt');
-        Route::post('/ujian/{attempt:access_token}/jawab', [CbtExamController::class, 'answer'])
-            ->middleware('throttle:240,1')
-            ->name('answer');
-        Route::post('/ujian/{attempt:access_token}/tanda', [CbtExamController::class, 'flag'])
-            ->middleware('throttle:240,1')
-            ->name('flag');
-        Route::post('/ujian/{attempt:access_token}/selesai', [CbtExamController::class, 'submit'])->name('submit');
-        Route::get('/hasil/{attempt:access_token}', [CbtExamController::class, 'result'])->name('result');
     });
+
+    // Halaman ujian tidak memakai middleware cbt karena attempt tamu (mode uji)
+    // tidak punya sesi peserta. Kepemilikan attempt diperiksa di controller:
+    // sesi peserta untuk akun asli, token di sesi browser untuk attempt tamu.
+    Route::get('/ujian/{attempt:access_token}', [CbtExamController::class, 'attempt'])->name('attempt');
+    Route::post('/ujian/{attempt:access_token}/jawab', [CbtExamController::class, 'answer'])
+        ->middleware('throttle:240,1')
+        ->name('answer');
+    Route::post('/ujian/{attempt:access_token}/tanda', [CbtExamController::class, 'flag'])
+        ->middleware('throttle:240,1')
+        ->name('flag');
+    Route::post('/ujian/{attempt:access_token}/selesai', [CbtExamController::class, 'submit'])->name('submit');
+    Route::get('/hasil/{attempt:access_token}', [CbtExamController::class, 'result'])->name('result');
 });
 
 // Pengerjaan ujian hanya lewat portal CBT (/olimpiade) memakai akun peserta.

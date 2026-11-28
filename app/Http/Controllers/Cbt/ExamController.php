@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Cbt;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Cbt\GuestTestController;
 use App\Models\Event;
 use App\Models\OlympiadAnswer;
 use App\Models\OlympiadAttempt;
@@ -37,6 +38,8 @@ class ExamController extends Controller
                 'year' => $event?->year,
             ],
             'schedule' => AuthController::publicSchedule(),
+            // Tautan mode uji hanya muncul saat flag developer dinyalakan.
+            'guestTest' => config('fpm.cbt_guest_test') ? route('cbt.guest') : null,
         ]);
     }
 
@@ -366,6 +369,7 @@ class ExamController extends Controller
                 'finished_at' => $attempt->finished_at?->toIso8601String(),
                 'rank' => $rank,
                 'results_published' => (bool) $round?->results_published_at,
+                'is_guest' => $attempt->participant_id === null,
             ],
             'review' => $review,
         ]);
@@ -425,6 +429,16 @@ class ExamController extends Controller
 
     private function authorizeAttempt(Request $request, OlympiadAttempt $attempt): void
     {
+        // Attempt tamu (mode uji developer) tidak punya peserta; pemiliknya
+        // dikenali dari token yang disimpan di sesi browser.
+        if ($attempt->participant_id === null) {
+            $tokens = (array) $request->session()->get(GuestTestController::SESSION_KEY, []);
+
+            abort_unless(GuestTestController::allowed($request) && in_array($attempt->access_token, $tokens, true), 403);
+
+            return;
+        }
+
         $participant = $this->participant($request);
 
         abort_unless((int) $attempt->participant_id === (int) $participant->id, 403, 'Ujian ini bukan milik akun Anda.');

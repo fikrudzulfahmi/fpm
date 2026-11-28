@@ -25,7 +25,7 @@ const STEPS = [
  * Landing portal CBT: ringkas, tanpa undian, tanpa menu situs utama.
  * Tujuannya cuma dua: menjelaskan alur babak dan mengantar peserta ke login.
  */
-export default function CbtLanding({ schedule = [] }) {
+export default function CbtLanding({ schedule = [], guestTest = null }) {
     const totalRounds = schedule.reduce((sum, subject) => sum + (subject.rounds?.length ?? 0), 0);
 
     return (
@@ -45,6 +45,11 @@ export default function CbtLanding({ schedule = [] }) {
                             <Link href="/olimpiade/masuk" className="cbt-btn cbt-btn--gold">
                                 Masuk ujian
                             </Link>
+                            {guestTest && (
+                                <a href={guestTest} className="cbt-btn cbt-btn--outline">
+                                    Coba ujian (mode uji)
+                                </a>
+                            )}
                             <a
                                 href="https://wa.me/6285608589057"
                                 target="_blank"

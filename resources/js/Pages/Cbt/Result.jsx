@@ -59,8 +59,11 @@ export default function CbtResult({ attempt, review = [] }) {
             </section>
 
             <div className="cbt-btnrow cbt-section">
-                <Link href="/olimpiade/ruang" className="cbt-btn cbt-btn--outline cbt-btn--sm">
-                    ← Ruang peserta
+                <Link
+                    href={attempt.is_guest ? '/olimpiade/coba' : '/olimpiade/ruang'}
+                    className="cbt-btn cbt-btn--outline cbt-btn--sm"
+                >
+                    ← {attempt.is_guest ? 'Uji coba lagi' : 'Ruang peserta'}
                 </Link>
             </div>
 

@@ -51,6 +51,14 @@ return [
         ['name' => 'Admin FPM', 'role' => 'Narahubung Panitia', 'phone' => '0856-0858-9057'],
     ],
 
+    // Mode uji coba ujian tanpa akun peserta (khusus developer/staging).
+    // Saat aktif, /olimpiade/coba membuat attempt tamu yang tidak masuk peringkat.
+    'cbt_guest_test' => (bool) env('FPM_CBT_GUEST_TEST', false),
+
+    // Kunci rahasia untuk membuka mode uji di server yang flag-nya mati
+    // (mis. produksi): buka /olimpiade/coba?k=<kunci> sekali, sesi mengingatnya.
+    'cbt_guest_test_key' => env('FPM_CBT_GUEST_TEST_KEY'),
+
     // Fitur kartu akun CBT di dashboard sekolah. Dimatikan dulu: kode tetap ada,
     // tombol disembunyikan dan rute sekolah 404 sampai flag dinyalakan lagi.
     'school_cbt_cards' => (bool) env('FPM_SCHOOL_CBT_CARDS', false),

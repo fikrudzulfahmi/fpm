@@ -665,7 +665,9 @@ class ElearningController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
+        // Attempt tamu (mode uji developer) tidak masuk rekap panitia.
         $attempts = OlympiadAttempt::query()
+            ->whereNotNull('participant_id')
             ->with(['subject:id,name,passing_score', 'participant:id,full_name,nisn', 'user:id,name', 'participant.registration.school:id,school_name'])
             ->when($subjectId, fn ($q) => $q->where('subject_id', $subjectId))
             ->whereIn('subject_id', $subjects->pluck('id'))
@@ -700,6 +702,7 @@ class ElearningController extends Controller
         $subjectId = $request->integer('subject_id') ?: null;
 
         $rows = OlympiadAttempt::query()
+            ->whereNotNull('participant_id')
             ->with(['subject:id,name,passing_score', 'participant:id,full_name,nisn', 'user:id,name', 'participant.registration.school:id,school_name'])
             ->when($subjectId, fn ($q) => $q->where('subject_id', $subjectId))
             ->whereIn('subject_id', OlympiadSubject::where('event_id', $event?->id)->pluck('id'))
