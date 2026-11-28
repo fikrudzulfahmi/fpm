@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 
 /**
  * Kerangka portal CBT Olimpiade.
@@ -11,6 +12,15 @@ export default function CbtLayout({ title, children, wide = false }) {
     const { cbt_participant: participant, event } = usePage().props;
     const eventName = event?.event_name ?? 'Festival Pelajar Muslim';
     const wrap = wide ? 'cbt-wrap cbt-wrap--wide' : 'cbt-wrap';
+    const [stuck, setStuck] = useState(false);
+
+    useEffect(() => {
+        const onScroll = () => setStuck(window.scrollY > 8);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        return () => window.removeEventListener('scroll', onScroll);
+    }, []);
 
     const logout = () => {
         router.post('/olimpiade/keluar');
@@ -21,12 +31,16 @@ export default function CbtLayout({ title, children, wide = false }) {
             <Head title={title ? `${title} — CBT Olimpiade` : 'CBT Olimpiade'} />
 
             <div className="cbt-app">
-                <header className="cbt-head">
+                <header className={`cbt-head${stuck ? ' is-stuck' : ''}`}>
                     <div className={`${wrap} cbt-head__inner`}>
                         <Link href="/olimpiade" className="cbt-brand">
-                            <span className="cbt-brand__mark" aria-hidden="true">
-                                FPM
-                            </span>
+                            <img
+                                src="/branding/logo-mark-light.png"
+                                alt="Logo Festival Pelajar Muslim"
+                                className="cbt-brand__logo"
+                                width="38"
+                                height="47"
+                            />
                             <span className="cbt-brand__text">
                                 <span>CBT Olimpiade</span>
                                 <strong>
@@ -58,7 +72,12 @@ export default function CbtLayout({ title, children, wide = false }) {
                             Portal ujian olimpiade {eventName}
                             {event?.year ? ` ${event.year}` : ''} · SMKS Islam 1 Kota Blitar
                         </p>
-                        <p>Bantuan panitia: WhatsApp 0856-0858-9057</p>
+                        <p>
+                            Bantuan panitia:{' '}
+                            <a href="https://wa.me/628568589057" target="_blank" rel="noreferrer">
+                                WhatsApp 0856-0858-9057
+                            </a>
+                        </p>
                     </div>
                 </footer>
             </div>
