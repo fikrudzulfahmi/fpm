@@ -19,9 +19,10 @@ const FLAG = {
     benar: 'cbt-badge--ok',
     salah: 'cbt-badge--danger',
     kosong: 'cbt-badge--muted',
+    terjawab: 'cbt-badge--muted',
 };
 
-export default function CbtResult({ attempt, review = [] }) {
+export default function CbtResult({ attempt, review = [], reviewLocked = false }) {
     return (
         <CbtLayout title={`Hasil ${attempt.round ?? attempt.subject}`}>
             <section className="cbt-scorecard">
@@ -73,10 +74,24 @@ export default function CbtResult({ attempt, review = [] }) {
                         <h2>Pembahasan jawaban</h2>
                         <span className="cbt-small cbt-muted">{review.length} soal</span>
                     </div>
+                    {reviewLocked && (
+                        <p className="cbt-notice cbt-notice--inline">
+                            Kunci dan pembahasan dibuka setelah babak ini ditutup panitia. Untuk sekarang
+                            hanya jawaban yang Anda pilih yang ditampilkan.
+                        </p>
+                    )}
                     <div className="cbt-panel">
                         <ul>
                             {review.map((item) => {
-                                const flag = item.is_correct ? 'benar' : item.chosen ? 'salah' : 'kosong';
+                                const flag = reviewLocked
+                                    ? item.chosen
+                                        ? 'terjawab'
+                                        : 'kosong'
+                                    : item.is_correct
+                                      ? 'benar'
+                                      : item.chosen
+                                        ? 'salah'
+                                        : 'kosong';
 
                                 return (
                                     <li key={item.no} className="cbt-reviewitem">
@@ -85,8 +100,16 @@ export default function CbtResult({ attempt, review = [] }) {
                                                 <span className="cbt-tnum cbt-muted">{item.no}.</span>{' '}
                                                 <span>{item.text}</span>
                                             </p>
-                                            <span className={`cbt-badge ${FLAG[flag]}`}>
-                                                {item.is_correct ? 'Benar' : item.chosen ? 'Salah' : 'Kosong'}
+                                            <span className={`cbt-badge ${FLAG[flag] ?? 'cbt-badge--muted'}`}>
+                                                {reviewLocked
+                                                    ? item.chosen
+                                                        ? 'Terjawab'
+                                                        : 'Kosong'
+                                                    : item.is_correct
+                                                      ? 'Benar'
+                                                      : item.chosen
+                                                        ? 'Salah'
+                                                        : 'Kosong'}
                                             </span>
                                         </div>
                                         {item.image && (
@@ -96,7 +119,7 @@ export default function CbtResult({ attempt, review = [] }) {
                                         )}
                                         <div className="cbt-reviewitem__opts">
                                             {Object.entries(item.options).map(([key, text]) => {
-                                                const isKey = key === item.correct;
+                                                const isKey = !reviewLocked && key === item.correct;
                                                 const isChosen = key === item.chosen;
 
                                                 return (

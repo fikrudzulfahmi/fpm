@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Cbt;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Cbt\GuestTestController;
+use App\Http\Middleware\EnsureCbtParticipant;
 use App\Models\Event;
 use App\Models\OlympiadAnswer;
 use App\Models\OlympiadAttempt;
@@ -333,10 +334,17 @@ class ExamController extends Controller
             $rank = $row['rank'] ?? null;
         }
 
+        // Kunci & pembahasan baru dibuka setelah babak ditutup atau hasil
+        // diumumkan, supaya peserta yang selesai lebih awal tidak bisa
+        // membocorkan jawaban ke peserta lain. Attempt tamu (uji) selalu dibuka.
+        $reveal = $attempt->participant_id === null
+            || (bool) $round?->results_published_at
+            || ($round?->closes_at && $round->closes_at->isPast());
+
         $questions = OlympiadQuestion::whereIn('id', $attempt->question_order ?? [])->get()->keyBy('id');
         $answers = $attempt->answers()->get()->keyBy('question_id');
 
-        $review = collect($attempt->question_order ?? [])->values()->map(function ($id, $index) use ($questions, $answers) {
+        $review = collect($attempt->question_order ?? [])->values()->map(function ($id, $index) use ($questions, $answers, $reveal) {
             $question = $questions->get($id);
 
             if (! $question) {
@@ -350,8 +358,8 @@ class ExamController extends Controller
                 'text' => $question->question_text,
                 'image' => $question->imageUrl(),
                 'chosen' => $answer?->choice,
-                'correct' => $question->answer_key,
-                'is_correct' => (bool) ($answer?->is_correct),
+                'correct' => $reveal ? $question->answer_key : null,
+                'is_correct' => $reveal ? (bool) ($answer?->is_correct) : null,
                 'options' => $question->optionList(),
             ];
         })->filter()->values();
@@ -374,12 +382,19 @@ class ExamController extends Controller
                 'is_guest' => $attempt->participant_id === null,
             ],
             'review' => $review,
+            'reviewLocked' => ! $reveal,
         ]);
     }
 
     private function participant(Request $request): Participant
     {
         $participant = $request->attributes->get('cbt_participant');
+
+        // Rute ujian/hasil sengaja di luar middleware peserta (agar attempt
+        // tamu bisa dibuka), jadi sesi peserta dibaca ulang lewat resolver.
+        if (! $participant instanceof Participant) {
+            $participant = app(EnsureCbtParticipant::class)->resolve($request);
+        }
 
         abort_unless($participant instanceof Participant, 403);
 
