@@ -41,4 +41,28 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Jejak 403: tanpa ini penolakan akses tidak pernah masuk log, sehingga
+        // laporan "error 403" tidak bisa ditelusuri ke akun dan URL penyebabnya.
+        // Dipasang di render(), bukan report(): HttpException tidak pernah
+        // dilaporkan sebagai error oleh handler Laravel.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, Request $request): void {
+            if ($e->getStatusCode() !== 403) {
+                return;
+            }
+
+            $user = $request->user();
+
+            \Illuminate\Support\Facades\Log::warning('http.403', [
+                'url' => $request->fullUrl(),
+                'method' => $request->method(),
+                'message' => $e->getMessage(),
+                'user_id' => $user?->id,
+                'username' => $user?->username,
+                'role' => $user?->role,
+                'school_id' => $user?->school_id,
+                'ip' => $request->ip(),
+                'referer' => $request->headers->get('referer'),
+            ]);
+        });
     })->create();
