@@ -17,6 +17,8 @@ use App\Http\Controllers\ClaimController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LetterController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\Cbt\AuthController as CbtAuthController;
+use App\Http\Controllers\Cbt\ExamController as CbtExamController;
 use App\Http\Controllers\ElearningController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\RegistrationController;
@@ -59,20 +61,34 @@ Route::middleware('guest')->group(function () {
         ->name('klaim.daftar');
 });
 
-// Elearning olimpiade — ujian tamu (uji coba, tanpa akun) dan ruang ujian.
-Route::prefix('elearning')->name('elearning.')->group(function () {
-    Route::get('/tamu', [ElearningController::class, 'guestForm'])->name('guest');
-    Route::post('/tamu', [ElearningController::class, 'guestStart'])
-        ->middleware('throttle:20,1')
-        ->name('guest.start');
+// Portal CBT olimpiade — halaman sendiri, tanpa navbar situs utama.
+// Peserta login memakai akun CBT hasil generate panitia.
+Route::prefix('olimpiade')->name('cbt.')->group(function () {
+    Route::get('/', [CbtExamController::class, 'landing'])->name('landing');
+    Route::get('/masuk', [CbtAuthController::class, 'showLogin'])->name('login');
+    Route::post('/masuk', [CbtAuthController::class, 'login'])
+        ->middleware('throttle:10,1')
+        ->name('login.attempt');
+    Route::post('/keluar', [CbtAuthController::class, 'logout'])->name('logout');
 
-    Route::get('/ujian/{attempt:access_token}', [ElearningController::class, 'attempt'])->name('attempt');
-    Route::post('/ujian/{attempt:access_token}/jawab', [ElearningController::class, 'answer'])
-        ->middleware('throttle:240,1')
-        ->name('answer');
-    Route::post('/ujian/{attempt:access_token}/selesai', [ElearningController::class, 'submit'])->name('submit');
-    Route::get('/hasil/{attempt:access_token}', [ElearningController::class, 'result'])->name('result');
+    Route::middleware('cbt')->group(function () {
+        Route::get('/ruang', [CbtExamController::class, 'dashboard'])->name('dashboard');
+        Route::get('/babak/{round}', [CbtExamController::class, 'showRound'])->name('round');
+        Route::post('/babak/{round}/mulai', [CbtExamController::class, 'start'])
+            ->middleware('throttle:20,1')
+            ->name('start');
+
+        Route::get('/ujian/{attempt:access_token}', [CbtExamController::class, 'attempt'])->name('attempt');
+        Route::post('/ujian/{attempt:access_token}/jawab', [CbtExamController::class, 'answer'])
+            ->middleware('throttle:240,1')
+            ->name('answer');
+        Route::post('/ujian/{attempt:access_token}/selesai', [CbtExamController::class, 'submit'])->name('submit');
+        Route::get('/hasil/{attempt:access_token}', [CbtExamController::class, 'result'])->name('result');
+    });
 });
+
+// Pengerjaan ujian hanya lewat portal CBT (/olimpiade) memakai akun peserta.
+// Rute elearning lama dihapus supaya tidak ada jalur ujian tanpa akun/babak.
 
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
@@ -117,14 +133,10 @@ Route::middleware(['auth', 'school'])->group(function () {
     Route::post('/pendaftaran/{registration}/surat', [RegistrationController::class, 'uploadLetter'])
         ->middleware('throttle:10,1')
         ->name('pendaftaran.surat-unggah');
-
-    // Elearning olimpiade — daftar mapel & mulai ujian.
-    Route::get('/elearning', [ElearningController::class, 'index'])->name('elearning.index');
-    Route::get('/elearning/{subject}', [ElearningController::class, 'show'])->name('elearning.show');
-    Route::post('/elearning/{subject}/mulai', [ElearningController::class, 'start'])
-        ->middleware('throttle:20,1')
-        ->name('elearning.start');
 });
+
+// Alias lama: sekolah yang masih mengetuk /elearning diarahkan ke portal CBT.
+Route::middleware('auth')->get('/elearning', fn () => redirect('/olimpiade'))->name('elearning.index');
 
 /*
 |--------------------------------------------------------------------------
@@ -183,6 +195,8 @@ Route::middleware(['auth', 'admin', 'full-admin'])
             ->name('peserta.index');
         Route::get('/peserta-lomba/{competition}', [ParticipantController::class, 'show'])
             ->name('peserta.show');
+        Route::post('/peserta-lomba/{competition}/akun-cbt', [ParticipantController::class, 'generateCbt'])
+            ->name('peserta-lomba.cbt');
         Route::post('/peserta-lomba/{competition}/undian', [ParticipantController::class, 'draw'])
             ->name('peserta.draw');
 
@@ -260,6 +274,11 @@ Route::middleware(['auth', 'admin', 'full-admin'])
         Route::post('/elearning', [AdminElearningController::class, 'store'])->name('elearning.store');
         Route::put('/elearning/{subject}', [AdminElearningController::class, 'update'])->name('elearning.update');
         Route::delete('/elearning/{subject}', [AdminElearningController::class, 'destroy'])->name('elearning.destroy');
+        Route::get('/elearning/{subject}/babak', [AdminElearningController::class, 'rounds'])->name('elearning.rounds');
+        Route::post('/elearning/{subject}/babak', [AdminElearningController::class, 'storeRound'])->name('elearning.rounds.store');
+        Route::put('/elearning/babak/{round}', [AdminElearningController::class, 'updateRound'])->name('elearning.rounds.update');
+        Route::delete('/elearning/babak/{round}', [AdminElearningController::class, 'destroyRound'])->name('elearning.rounds.destroy');
+        Route::post('/elearning/babak/{round}/publikasi', [AdminElearningController::class, 'publishRound'])->name('elearning.rounds.publish');
         Route::get('/elearning/{subject}/soal', [AdminElearningController::class, 'questions'])->name('elearning.questions');
         Route::post('/elearning/{subject}/soal', [AdminElearningController::class, 'storeQuestion'])->name('elearning.questions.store');
         Route::post('/elearning/{subject}/soal/impor', [AdminElearningController::class, 'import'])->name('elearning.questions.import');

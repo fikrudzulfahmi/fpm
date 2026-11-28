@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OlympiadQuestion extends Model
 {
-    protected $fillable = ['subject_id', 'question_text', 'options', 'answer_key', 'explanation', 'is_active'];
+    protected $fillable = ['subject_id', 'round_id', 'question_text', 'options', 'answer_key', 'explanation', 'is_active'];
 
     protected $casts = [
         'options' => 'array',
@@ -17,6 +17,11 @@ class OlympiadQuestion extends Model
     public function subject(): BelongsTo
     {
         return $this->belongsTo(OlympiadSubject::class, 'subject_id');
+    }
+
+    public function round(): BelongsTo
+    {
+        return $this->belongsTo(OlympiadRound::class, 'round_id');
     }
 
     /**

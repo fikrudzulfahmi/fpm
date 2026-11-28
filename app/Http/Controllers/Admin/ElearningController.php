@@ -7,6 +7,7 @@ use App\Models\Competition;
 use App\Models\Event;
 use App\Models\OlympiadAttempt;
 use App\Models\OlympiadQuestion;
+use App\Models\OlympiadRound;
 use App\Models\OlympiadSubject;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class ElearningController extends Controller
 
         $subjects = OlympiadSubject::query()
             ->where('event_id', $event?->id)
-            ->with('competition:id,name')
+            ->with(['competition:id,name', 'rounds' => fn ($q) => $q->ordered()])
             ->withCount(['questions', 'attempts'])
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -54,6 +55,17 @@ class ElearningController extends Controller
                 'questions_count' => $subject->questions_count,
                 'attempts_count' => $subject->attempts_count,
                 'state' => $subject->windowState(),
+                'rounds' => $subject->rounds->map(fn (OlympiadRound $round) => [
+                    'id' => $round->id,
+                    'name' => $round->name,
+                    'sort_order' => $round->sort_order,
+                    'questions_to_serve' => $round->questions_to_serve,
+                    'duration_minutes' => $round->duration_minutes,
+                    'qualifiers_limit' => $round->qualifiers_limit,
+                    'is_active' => $round->is_active,
+                    'results_published_at' => $round->results_published_at?->toIso8601String(),
+                ])->values(),
+                'rounds_count' => $subject->rounds->count(),
             ]);
 
         return Inertia::render('Admin/Elearning/Index', [
@@ -108,6 +120,8 @@ class ElearningController extends Controller
 
     public function questions(OlympiadSubject $subject): Response
     {
+        $rounds = $subject->rounds()->ordered()->get();
+
         return Inertia::render('Admin/Elearning/Questions', [
             'subject' => [
                 'id' => $subject->id,
@@ -115,11 +129,19 @@ class ElearningController extends Controller
                 'questions_to_serve' => $subject->questions_to_serve,
                 'duration_minutes' => $subject->duration_minutes,
             ],
+            'rounds' => $rounds->map(fn (OlympiadRound $round) => [
+                'id' => $round->id,
+                'name' => $round->name,
+                'questions_to_serve' => $round->questions_to_serve,
+                'duration_minutes' => $round->duration_minutes,
+                'question_count' => $round->questions()->count(),
+            ])->values(),
             'questions' => $subject->questions()
                 ->orderBy('id')
                 ->get()
                 ->map(fn (OlympiadQuestion $question) => [
                     'id' => $question->id,
+                    'round_id' => $question->round_id,
                     'question_text' => $question->question_text,
                     'options' => $question->optionList(),
                     'answer_key' => $question->answer_key,
@@ -131,16 +153,31 @@ class ElearningController extends Controller
 
     public function storeQuestion(Request $request, OlympiadSubject $subject): RedirectResponse
     {
-        $subject->questions()->create($this->validatedQuestion($request));
+        $data = $this->validatedQuestion($request);
+        $this->ensureRoundBelongs($data['round_id'] ?? null, $subject->id);
+
+        $subject->questions()->create($data);
 
         return back()->with('success', 'Soal ditambahkan.');
     }
 
     public function updateQuestion(Request $request, OlympiadQuestion $question): RedirectResponse
     {
-        $question->update($this->validatedQuestion($request));
+        $data = $this->validatedQuestion($request);
+        $this->ensureRoundBelongs($data['round_id'] ?? null, $question->subject_id);
+
+        $question->update($data);
 
         return back()->with('success', 'Soal diperbarui.');
+    }
+
+    private function ensureRoundBelongs(?int $roundId, int $subjectId): void
+    {
+        if (! $roundId) {
+            return;
+        }
+
+        abort_unless(OlympiadRound::where('id', $roundId)->where('subject_id', $subjectId)->exists(), 422, 'Babak tidak sesuai dengan mapel soal.');
     }
 
     public function destroyQuestion(OlympiadQuestion $question): RedirectResponse
@@ -165,13 +202,17 @@ class ElearningController extends Controller
     {
         $data = $request->validate([
             'text' => ['required', 'string', 'max:200000'],
+            'round_id' => ['nullable', 'integer', 'exists:olympiad_rounds,id'],
         ]);
+
+        $roundId = $data['round_id'] ?? null;
+        $this->ensureRoundBelongs($roundId, $subject->id);
 
         $blocks = preg_split('/\n\s*\n/', trim($data['text']));
         $created = 0;
         $failed = [];
 
-        DB::transaction(function () use ($blocks, $subject, &$created, &$failed) {
+        DB::transaction(function () use ($blocks, $subject, $roundId, &$created, &$failed) {
             foreach ($blocks as $index => $block) {
                 $lines = array_values(array_filter(array_map('trim', explode("\n", $block)), fn ($line) => $line !== ''));
 
@@ -203,6 +244,7 @@ class ElearningController extends Controller
                 }
 
                 $subject->questions()->create([
+                    'round_id' => $roundId,
                     'question_text' => $text,
                     'options' => $options,
                     'answer_key' => $answer,
@@ -220,6 +262,126 @@ class ElearningController extends Controller
         }
 
         return back()->with('success', $message);
+    }
+
+
+    /**
+     * Kelola babak olimpiade (penyisihan, final, dst.) + peringkat.
+     */
+    public function rounds(OlympiadSubject $subject): Response
+    {
+        $rounds = $subject->rounds()->ordered()->get();
+
+        return Inertia::render('Admin/Elearning/Rounds', [
+            'subject' => [
+                'id' => $subject->id,
+                'name' => $subject->name,
+                'questions_to_serve' => $subject->questions_to_serve,
+                'duration_minutes' => $subject->duration_minutes,
+            ],
+            'rounds' => $rounds->map(function (OlympiadRound $round) {
+                return [
+                    'id' => $round->id,
+                    'name' => $round->name,
+                    'sort_order' => $round->sort_order,
+                    'questions_to_serve' => $round->questions_to_serve,
+                    'duration_minutes' => $round->duration_minutes,
+                    'qualifiers_limit' => $round->qualifiers_limit,
+                    'opens_at' => $round->opens_at?->format('Y-m-d\TH:i'),
+                    'closes_at' => $round->closes_at?->format('Y-m-d\TH:i'),
+                    'is_active' => $round->is_active,
+                    'results_published_at' => $round->results_published_at?->toIso8601String(),
+                    'question_count' => $round->questions()->count(),
+                    'attempts_count' => $round->attempts()->count(),
+                    'finished_count' => $round->attempts()->whereIn('status', ['submitted', 'expired'])->count(),
+                    'board' => $round->leaderboard()->take(50)->values(),
+                ];
+            })->values(),
+            'participants_count' => $subject->competition_id
+                ? \App\Models\Registration::query()
+                    ->where('competition_id', $subject->competition_id)
+                    ->where('status', 'approved')
+                    ->withCount('participants')
+                    ->get()
+                    ->sum('participants_count')
+                : 0,
+        ]);
+    }
+
+    public function storeRound(Request $request, OlympiadSubject $subject): RedirectResponse
+    {
+        $data = $this->validatedRound($request);
+
+        $round = new OlympiadRound($data);
+        $round->subject_id = $subject->id;
+        $round->slug = $round->uniqueSlug($data['name']);
+        $round->save();
+
+        return back()->with('success', 'Babak ditambahkan.');
+    }
+
+    public function updateRound(Request $request, OlympiadRound $round): RedirectResponse
+    {
+        $data = $this->validatedRound($request);
+
+        if ($data['name'] !== $round->name) {
+            $data['slug'] = $round->uniqueSlug($data['name'], $round->id);
+        }
+
+        $round->update($data);
+
+        return back()->with('success', 'Babak diperbarui.');
+    }
+
+    public function destroyRound(OlympiadRound $round): RedirectResponse
+    {
+        $questions = $round->questions()->count();
+        $attempts = $round->attempts()->count();
+        $round->delete();
+
+        return back()->with('success', "Babak dihapus. {$attempts} percobaan ujian terhapus, {$questions} soal tetap di bank soal tanpa babak.");
+    }
+
+    /**
+     * Umumkan hasil babak: membuka babak berikutnya dan menampilkan peringkat
+     * ke peserta. Bisa dibatalkan (unpublish) bila panitia perlu koreksi.
+     */
+    public function publishRound(Request $request, OlympiadRound $round): RedirectResponse
+    {
+        $publish = $request->boolean('publish', true);
+
+        if ($publish) {
+            $finished = $round->attempts()->whereIn('status', ['submitted', 'expired'])->count();
+            abort_if($finished === 0, 422, 'Belum ada peserta yang menyelesaikan babak ini.');
+        }
+
+        $round->update(['results_published_at' => $publish ? now() : null]);
+
+        return back()->with('success', $publish
+            ? 'Hasil babak diumumkan. Peserta yang lolos bisa mengerjakan babak berikutnya.'
+            : 'Pengumuman hasil dibatalkan.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validatedRound(Request $request): array
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:60'],
+            'sort_order' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'questions_to_serve' => ['required', 'integer', 'min:1', 'max:200'],
+            'duration_minutes' => ['required', 'integer', 'min:5', 'max:300'],
+            'qualifiers_limit' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'opens_at' => ['nullable', 'date'],
+            'closes_at' => ['nullable', 'date', 'after_or_equal:opens_at'],
+            'is_active' => ['boolean'],
+        ]);
+
+        $data['sort_order'] = $data['sort_order'] ?? 1;
+        $data['is_active'] = $data['is_active'] ?? true;
+
+        return $data;
     }
 
     public function results(Request $request): Response
@@ -333,6 +495,7 @@ class ElearningController extends Controller
     private function validatedQuestion(Request $request): array
     {
         $data = $request->validate([
+            'round_id' => ['nullable', 'integer', 'exists:olympiad_rounds,id'],
             'question_text' => ['required', 'string', 'max:5000'],
             'options' => ['required', 'array', 'min:4', 'max:5'],
             'options.*' => ['nullable', 'string', 'max:1000'],
@@ -350,6 +513,7 @@ class ElearningController extends Controller
         abort_unless(isset($options[strtoupper($data['answer_key'])]), 422, 'Kunci jawaban tidak ada di opsi.');
 
         return [
+            'round_id' => $data['round_id'] ?? null,
             'question_text' => $data['question_text'],
             'options' => $options,
             'answer_key' => strtoupper($data['answer_key']),

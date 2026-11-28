@@ -140,7 +140,8 @@ export default function AdminElearningIndex({ subjects = [], competitions = [], 
                                             {subjectInitials(subject.name)} · {subject.name}
                                         </h2>
                                         <p className="text-xs text-white/75">
-                                            {subject.competition ?? 'Semua cabang'} · {subject.questions_count} soal ·{' '}
+                                            {subject.competition ?? 'Semua cabang'} · {subject.rounds_count ?? 0} babak ·{' '}
+                                            {subject.questions_count} soal ·{' '}
                                             {subject.attempts_count} percobaan
                                         </p>
                                     </div>
@@ -177,10 +178,16 @@ export default function AdminElearningIndex({ subjects = [], competitions = [], 
 
                                     <div className="mt-4 flex flex-wrap gap-2">
                                         <Link
-                                            href={`/admin/elearning/${subject.id}/soal`}
+                                            href={`/admin/elearning/${subject.id}/babak`}
                                             className={`rounded-lg ${theme.button} px-3 py-2 text-xs font-semibold text-white`}
                                         >
-                                            Kelola soal
+                                            Kelola babak
+                                        </Link>
+                                        <Link
+                                            href={`/admin/elearning/${subject.id}/soal`}
+                                            className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                                        >
+                                            Bank soal
                                         </Link>
                                         <button
                                             type="button"

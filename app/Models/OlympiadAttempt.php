@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class OlympiadAttempt extends Model
 {
     protected $fillable = [
-        'subject_id', 'user_id', 'participant_id', 'guest_name', 'guest_school',
+        'subject_id', 'round_id', 'user_id', 'participant_id', 'guest_name', 'guest_school',
         'access_token', 'question_order', 'status', 'started_at', 'expires_at',
         'finished_at', 'score', 'correct_count', 'total_questions',
     ];
@@ -27,6 +27,11 @@ class OlympiadAttempt extends Model
     public function subject(): BelongsTo
     {
         return $this->belongsTo(OlympiadSubject::class, 'subject_id');
+    }
+
+    public function round(): BelongsTo
+    {
+        return $this->belongsTo(OlympiadRound::class, 'round_id');
     }
 
     public function user(): BelongsTo

@@ -5,7 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Competition;
 use App\Models\Event;
+use App\Models\OlympiadSubject;
+use App\Models\Participant;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -34,6 +38,16 @@ class ParticipantController extends Controller
                 $rejected = (clone $base)->where('status', 'rejected')->count();
                 $drawn = (clone $base)->whereNotNull('performance_number')->count();
 
+                // Cabang lomba CBT (olimpiade): nomor undian tidak dipakai,
+                // peserta memakai akun CBT untuk masuk portal ujian.
+                $isCbt = $this->usesCbt($c);
+                $participantIds = $isCbt
+                    ? Participant::whereIn('registration_id', (clone $base)->where('status', 'approved')->pluck('id'))->pluck('id')
+                    : collect();
+                $cbtAccounts = $isCbt
+                    ? Participant::whereIn('id', $participantIds)->whereNotNull('cbt_username')->count()
+                    : 0;
+
                 return [
                     'id' => $c->id,
                     'name' => $c->name,
@@ -49,6 +63,10 @@ class ParticipantController extends Controller
                     'rejected' => $rejected,
                     'drawn' => $drawn,
                     'has_order' => $approved > 0 && $drawn >= $approved,
+                    'is_cbt' => $isCbt,
+                    'cbt_total' => $participantIds->count(),
+                    'cbt_accounts' => $cbtAccounts,
+                    'cbt_ready' => $isCbt && $participantIds->count() > 0 && $cbtAccounts >= $participantIds->count(),
                 ];
             })
             ->values();
@@ -77,7 +95,7 @@ class ParticipantController extends Controller
         $registrations = $competition->registrations()
             ->with([
                 'school:id,school_name,npsn',
-                'participants:id,registration_id,full_name,nisn',
+                'participants:id,registration_id,full_name,nisn,cbt_username,cbt_password,cbt_generated_at',
             ])
             ->orderByRaw('performance_number IS NULL, performance_number')
             ->orderBy('id')
@@ -95,6 +113,14 @@ class ParticipantController extends Controller
                 'participant_count' => $r->participants->count(),
                 'members' => $r->participants->pluck('full_name')->values(),
                 'nisn_list' => $r->participants->pluck('nisn')->filter()->values(),
+                'cbt' => $r->participants->map(fn (Participant $p) => [
+                    'id' => $p->id,
+                    'name' => $p->full_name,
+                    'username' => $p->cbt_username,
+                    'password' => $p->cbt_password,
+                    'generated_at' => $p->cbt_generated_at?->toIso8601String(),
+                ])->values(),
+                'cbt_ready' => $r->participants->isNotEmpty() && $r->participants->every(fn (Participant $p) => (bool) $p->cbt_username),
                 'created_at' => $r->created_at?->translatedFormat('d M Y'),
             ])
             ->values();
@@ -123,8 +149,65 @@ class ParticipantController extends Controller
                 'approved' => $registrations->where('status', 'approved')->count(),
                 'pending' => $registrations->where('status', 'pending')->count(),
                 'drawn' => $registrations->whereNotNull('performance_number')->count(),
+                'cbt_accounts' => $registrations->sum(fn ($r) => collect($r['cbt'])->whereNotNull('username')->count()),
+                'cbt_participants' => $registrations->sum(fn ($r) => $r['participant_count']),
             ],
+            'is_cbt' => $this->usesCbt($competition),
         ]);
+    }
+
+    /**
+     * Cabang lomba dianggap CBT bila punya mapel CBT, atau namanya cabang olimpiade.
+     * Mapel bisa berdiri di level event (competition_id null), jadi nama cabang jadi penentu.
+     */
+    private function usesCbt(Competition $competition): bool
+    {
+        if (OlympiadSubject::where('competition_id', $competition->id)->exists()) {
+            return true;
+        }
+
+        $label = Str::lower(trim(($competition->name ?? '').' '.($competition->slug ?? '')));
+
+        return Str::contains($label, ['olimpiade', 'olympiad']);
+    }
+
+    /**
+     * Buat akun CBT untuk seluruh peserta cabang lomba (olimpiade).
+     * Akun ini menggantikan nomor undian: dipakai login di portal /olimpiade.
+     */
+    public function generateCbt(Request $request, Competition $competition): RedirectResponse
+    {
+        $event = Event::current();
+        abort_if(! $event || (int) $competition->event_id !== (int) $event->id, 404);
+
+        abort_unless($this->usesCbt($competition), 404, 'Cabang lomba ini tidak memakai CBT olimpiade.');
+
+        $participants = Participant::query()
+            ->whereIn('registration_id', $competition->registrations()->where('status', 'approved')->pluck('id'))
+            ->get();
+
+        if ($participants->isEmpty()) {
+            return back()->with('error', 'Belum ada peserta yang disetujui pada cabang ini.');
+        }
+
+        $reset = $request->boolean('reset');
+        $created = 0;
+
+        DB::transaction(function () use ($participants, $reset, &$created) {
+            foreach ($participants as $participant) {
+                if ($participant->ensureCbtAccount($reset)) {
+                    $created++;
+                }
+            }
+        });
+
+        if ($created === 0) {
+            return back()->with('success', 'Semua peserta sudah punya akun CBT.');
+        }
+
+        return back()->with('success', $reset
+            ? "Password CBT direset untuk {$created} peserta."
+            : "Akun CBT dibuat untuk {$created} peserta. Username & password tampil di tabel peserta.");
     }
 
     /**

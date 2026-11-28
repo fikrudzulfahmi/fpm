@@ -10,6 +10,7 @@ use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureFullAdmin;
 use App\Http\Middleware\EnsureSchool;
 use App\Http\Middleware\ForceHttps;
+use App\Http\Middleware\EnsureCbtParticipant;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureAdmin::class,
             'full-admin' => EnsureFullAdmin::class,
             'school' => EnsureSchool::class,
+            'cbt' => EnsureCbtParticipant::class,
         ]);
 
         // Guests diarahkan ke halaman login sekolah.

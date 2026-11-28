@@ -4,6 +4,7 @@ import AppLayout from '../../../Layouts/AppLayout';
 import { subjectInitials, subjectTheme } from '../../../lib/olympiadTheme';
 
 const EMPTY = {
+    round_id: '',
     question_text: '',
     options: { A: '', B: '', C: '', D: '', E: '' },
     answer_key: 'A',
@@ -11,14 +12,15 @@ const EMPTY = {
     is_active: true,
 };
 
-export default function AdminElearningQuestions({ subject, questions = [] }) {
+export default function AdminElearningQuestions({ subject, questions = [], rounds = [] }) {
+    const roundName = (id) => rounds.find((round) => round.id === id)?.name ?? null;
     const { flash } = usePage().props;
     const theme = subjectTheme(subject.name);
     const [editing, setEditing] = useState(null);
     const [open, setOpen] = useState(false);
     const [importOpen, setImportOpen] = useState(false);
     const form = useForm({ ...EMPTY, options: { ...EMPTY.options } });
-    const importer = useForm({ text: '' });
+    const importer = useForm({ text: '', round_id: '' });
 
     const startCreate = () => {
         form.setData({ ...EMPTY, options: { ...EMPTY.options } });
@@ -29,6 +31,7 @@ export default function AdminElearningQuestions({ subject, questions = [] }) {
 
     const startEdit = (question) => {
         form.setData({
+            round_id: question.round_id ?? '',
             question_text: question.question_text,
             options: { A: '', B: '', C: '', D: '', E: '', ...question.options },
             answer_key: question.answer_key,
@@ -139,13 +142,20 @@ export default function AdminElearningQuestions({ subject, questions = [] }) {
                             <p className="text-sm font-semibold text-slate-800">
                                 {index + 1}. <span className="font-normal whitespace-pre-line">{question.question_text}</span>
                             </p>
-                            <span
-                                className={`flex-none rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                                    question.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
-                                }`}
-                            >
-                                {question.is_active ? 'Aktif' : 'Nonaktif'}
-                            </span>
+                            <div className="flex flex-none items-center gap-1.5">
+                                {roundName(question.round_id) && (
+                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                                        {roundName(question.round_id)}
+                                    </span>
+                                )}
+                                <span
+                                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                        question.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+                                    }`}
+                                >
+                                    {question.is_active ? 'Aktif' : 'Nonaktif'}
+                                </span>
+                            </div>
                         </div>
 
                         <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
@@ -201,6 +211,22 @@ export default function AdminElearningQuestions({ subject, questions = [] }) {
                         <h2 className="text-lg font-bold text-slate-900">{editing ? 'Edit soal' : 'Soal baru'}</h2>
 
                         <div className="mt-4 space-y-3">
+                            <label className="block text-sm">
+                                <span className="font-semibold text-slate-700">Babak</span>
+                                <select
+                                    value={form.data.round_id}
+                                    onChange={(e) => form.setData('round_id', e.target.value)}
+                                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                                >
+                                    <option value="">Tanpa babak (bank soal umum)</option>
+                                    {rounds.map((round) => (
+                                        <option key={round.id} value={round.id}>
+                                            {round.sort_order}. {round.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
                             <label className="block text-sm">
                                 <span className="font-semibold text-slate-700">Pertanyaan</span>
                                 <textarea
@@ -293,6 +319,21 @@ export default function AdminElearningQuestions({ subject, questions = [] }) {
                             Pisahkan tiap soal dengan satu baris kosong. Format: pertanyaan, opsi A–D (opsional E), lalu
                             <span className="font-mono"> Kunci: C</span> dan baris pembahasan bila ada.
                         </p>
+                        <label className="mt-3 block text-sm">
+                            <span className="font-semibold text-slate-700">Masukkan ke babak</span>
+                            <select
+                                value={importer.data.round_id}
+                                onChange={(e) => importer.setData('round_id', e.target.value)}
+                                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                            >
+                                <option value="">Tanpa babak (bank soal umum)</option>
+                                {rounds.map((round) => (
+                                    <option key={round.id} value={round.id}>
+                                        {round.sort_order}. {round.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
                         <textarea
                             value={importer.data.text}
                             onChange={(e) => importer.setData('text', e.target.value)}

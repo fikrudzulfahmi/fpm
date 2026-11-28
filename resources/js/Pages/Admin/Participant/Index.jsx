@@ -24,7 +24,8 @@ export default function ParticipantIndex({ event, competitions = [], totals = {}
                 <div>
                     <h1 className="page-title">Peserta Lomba</h1>
                     <p className="page-sub">
-                        Daftar peserta per cabang {event?.event_name ?? ''} {event?.year ?? ''} beserta nomor urut tampil.
+                        Daftar peserta per cabang {event?.event_name ?? ''} {event?.year ?? ''}. Cabang CBT memakai akun
+                        peserta, cabang lomba tampil memakai nomor undian.
                     </p>
                 </div>
                 <Link
@@ -66,7 +67,7 @@ export default function ParticipantIndex({ event, competitions = [], totals = {}
             <DataTable
                 className="mt-6"
                 title="Peserta per cabang"
-                subtitle="Klik Detail untuk melihat daftar peserta dan mengundi nomor tampil."
+                subtitle="Klik Detail untuk melihat daftar peserta, membuat akun CBT, atau mengundi nomor tampil."
                 columns={[
                     {
                         key: 'name',
@@ -93,10 +94,20 @@ export default function ParticipantIndex({ event, competitions = [], totals = {}
                     { key: 'rejected', label: 'Ditolak', align: 'center' },
                     {
                         key: 'drawn',
-                        label: 'Nomor undian',
+                        label: 'Akun / nomor',
                         render: (c) =>
                             c.approved === 0 ? (
                                 <span className="text-xs text-slate-400">Belum ada peserta</span>
+                            ) : c.is_cbt ? (
+                                c.cbt_ready ? (
+                                    <span className="badge--status badge--approved">
+                                        CBT siap ({c.cbt_accounts}/{c.cbt_total})
+                                    </span>
+                                ) : (
+                                    <span className="badge--status badge--pending">
+                                        Akun CBT {c.cbt_accounts}/{c.cbt_total}
+                                    </span>
+                                )
                             ) : c.has_order ? (
                                 <span className="badge--status badge--approved">
                                     Sudah diundi ({c.drawn}/{c.approved})
@@ -119,11 +130,11 @@ export default function ParticipantIndex({ event, competitions = [], totals = {}
                                 </Link>
                                 <button
                                     type="button"
-                                    onClick={() => setPending(c)}
-                                    disabled={c.approved === 0}
+                                    onClick={() => (c.is_cbt ? router.post(`/admin/peserta-lomba/${c.id}/akun-cbt`, {}, { preserveScroll: true }) : setPending(c))}
+                                    disabled={c.approved === 0 || (c.is_cbt && c.cbt_ready)}
                                     className="rounded-lg bg-[#064b3d] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#0a5b4a] disabled:opacity-40"
                                 >
-                                    Undi urutan
+                                    {c.is_cbt ? (c.cbt_ready ? 'Akun CBT siap' : 'Buat akun CBT') : 'Undi urutan'}
                                 </button>
                             </div>
                         ),

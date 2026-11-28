@@ -39,6 +39,11 @@ class OlympiadSubject extends Model
         return $this->belongsTo(Competition::class);
     }
 
+    public function rounds(): HasMany
+    {
+        return $this->hasMany(OlympiadRound::class, 'subject_id')->orderBy('sort_order')->orderBy('id');
+    }
+
     public function questions(): HasMany
     {
         return $this->hasMany(OlympiadQuestion::class, 'subject_id');
