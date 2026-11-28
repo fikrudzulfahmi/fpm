@@ -19,13 +19,13 @@ export default function AdminElearningResults({ subjects = [], attempts = [], fi
     const lulus = attempts.filter((row) => row.passed).length;
 
     return (
-        <AppLayout title="Rekap Hasil Elearning">
-            <Head title="Rekap Hasil Elearning" />
+        <AppLayout title="Rekap Hasil CBT">
+            <Head title="Rekap Hasil CBT" />
 
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <Link href="/admin/elearning" className="text-sm font-medium text-slate-500 hover:text-slate-800">
-                        ← Elearning Olimpiade
+                        ← CBT Olimpiade
                     </Link>
                     <h1 className="mt-1 text-xl font-bold text-slate-900">Rekap Hasil Ujian</h1>
                     <p className="text-sm text-slate-500">Menampilkan maksimal 500 percobaan terbaru.</p>

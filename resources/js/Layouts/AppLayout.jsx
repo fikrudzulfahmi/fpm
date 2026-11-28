@@ -148,7 +148,7 @@ export default function AppLayout({ title, children }) {
                   { href: '/admin/akun', label: 'Akun Panitia & PJ Lomba', icon: icons.users },
                   { href: '/admin/sertifikat', label: 'Sertifikat & Piagam', icon: icons.certificate },
                   { href: '/admin/berkas', label: 'Berkas & Unduhan', icon: icons.download },
-                  { href: '/admin/elearning', label: 'Elearning Olimpiade', icon: icons.book },
+                  { href: '/admin/elearning', label: 'CBT Olimpiade', icon: icons.book },
               ]
             : [
                   { href: '/dashboard', label: 'Dashboard', icon: icons.home },
@@ -159,7 +159,7 @@ export default function AppLayout({ title, children }) {
               { href: '/dashboard', label: 'Dashboard', icon: icons.home },
               { href: '/daftar', label: 'Pendaftaran Baru', icon: icons.plus },
               { href: '/unduh', label: 'Berkas Unduhan', icon: icons.download },
-              { href: '/elearning', label: 'Elearning Olimpiade', icon: icons.book },
+              { href: '/elearning', label: 'CBT Olimpiade', icon: icons.book },
           ];
 
     const current = (href) => url === href || url.startsWith(`${href}/`) || url.startsWith(`${href}?`);

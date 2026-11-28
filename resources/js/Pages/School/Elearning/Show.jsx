@@ -14,7 +14,7 @@ export default function ElearningShow({ subject, participants = [], attempts = [
 
     return (
         <AppLayout title="Ujian Olimpiade">
-            <Head title={`${subject.name} — Elearning`} />
+            <Head title={`${subject.name} — CBT Olimpiade`} />
 
             <div className="mb-5">
                 <Link href="/elearning" className="text-sm font-medium text-slate-500 hover:text-slate-800">

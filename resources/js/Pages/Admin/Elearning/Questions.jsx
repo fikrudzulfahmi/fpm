@@ -84,7 +84,7 @@ export default function AdminElearningQuestions({ subject, questions = [] }) {
 
             <div className="mb-4">
                 <Link href="/admin/elearning" className="text-sm font-medium text-slate-500 hover:text-slate-800">
-                    ← Elearning Olimpiade
+                    ← CBT Olimpiade
                 </Link>
             </div>
 

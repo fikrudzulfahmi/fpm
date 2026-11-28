@@ -4,12 +4,12 @@ import { formatDateTimeId, STATE_LABEL, STATE_STYLE, subjectInitials, subjectThe
 
 export default function ElearningIndex({ subjects = [], guest_enabled = false }) {
     return (
-        <AppLayout title="Elearning Olimpiade">
-            <Head title="Elearning Olimpiade" />
+        <AppLayout title="CBT Olimpiade">
+            <Head title="CBT Olimpiade" />
 
             <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f3d33] via-[#14532d] to-[#052e23] px-6 py-6 text-white shadow-lg">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#e9d8a6]">
-                    FPM XII 2027 · Elearning
+                    FPM XII 2027 · CBT Olimpiade
                 </p>
                 <h1 className="mt-1 text-2xl font-bold" style={{ color: '#ffffff' }}>
                     Olimpiade Mata Pelajaran

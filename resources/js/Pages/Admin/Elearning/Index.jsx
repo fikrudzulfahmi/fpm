@@ -83,12 +83,12 @@ export default function AdminElearningIndex({ subjects = [], competitions = [], 
     };
 
     return (
-        <AppLayout title="Elearning Olimpiade">
-            <Head title="Elearning Olimpiade — Panitia" />
+        <AppLayout title="CBT Olimpiade">
+            <Head title="CBT Olimpiade — Panitia" />
 
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h1 className="text-xl font-bold text-slate-900">Elearning Olimpiade</h1>
+                    <h1 className="text-xl font-bold text-slate-900">CBT Olimpiade</h1>
                     <p className="mt-1 text-sm text-slate-500">
                         Mapel & regulasi ujian untuk {event ? `${event.event_name} ${event.year ?? ''}` : 'event aktif'}.
                         Aturan boleh berbeda tiap edisi.
