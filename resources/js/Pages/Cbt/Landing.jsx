@@ -54,7 +54,7 @@ export default function CbtLanding({ schedule = [] }) {
 
             <section className="mt-6 grid gap-3 sm:grid-cols-3">
                 {[
-                    ['1', 'Masuk dengan akun panitia', 'Username & password dikirim panitia ke sekolah atau peserta.'],
+                    ['1', 'Masuk dengan akun peserta', 'Username & password dikirim panitia ke sekolah atau peserta.'],
                     ['2', 'Kerjakan babak yang dibuka', 'Penyisihan lebih dulu, final untuk peserta yang lolos.'],
                     ['3', 'Lihat hasil setelah diumumkan', 'Nilai dan peringkat muncul setelah panitia mengumumkan babak.'],
                 ].map(([no, title, body]) => (
