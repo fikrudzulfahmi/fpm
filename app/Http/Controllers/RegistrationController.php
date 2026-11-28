@@ -413,7 +413,7 @@ class RegistrationController extends Controller
                 'participants' => $registration->participants,
                 'score' => ($publishScores && $registration->score) ? $registration->score : null,
             ],
-            'cbt' => $cbtCount > 0 ? [
+            'cbt' => ($cbtCount > 0 && config('fpm.school_cbt_cards')) ? [
                 'count' => $cbtCount,
                 'url' => route('pendaftaran.kartu-cbt', $registration),
                 'pdf' => route('pendaftaran.kartu-cbt.pdf', $registration),

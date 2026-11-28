@@ -102,6 +102,9 @@ class CbtCardController extends Controller
 
     private function authorizeRegistration(Request $request, Registration $registration): void
     {
+        // Fitur bisa dimatikan sementara lewat config tanpa menghapus kode.
+        abort_unless(config('fpm.school_cbt_cards'), 404);
+
         $user = $request->user();
 
         abort_unless($user, 403);

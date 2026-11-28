@@ -51,6 +51,10 @@ return [
         ['name' => 'Admin FPM', 'role' => 'Narahubung Panitia', 'phone' => '0856-0858-9057'],
     ],
 
+    // Fitur kartu akun CBT di dashboard sekolah. Dimatikan dulu: kode tetap ada,
+    // tombol disembunyikan dan rute sekolah 404 sampai flag dinyalakan lagi.
+    'school_cbt_cards' => (bool) env('FPM_SCHOOL_CBT_CARDS', false),
+
     'website' => 'https://smkislam1blitar.sch.id',
     'registration_url' => 'https://fpm.smkislam1blitar.sch.id',
     'instagram' => 'https://instagram.com/stmi_punyacerita',
