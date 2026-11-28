@@ -266,6 +266,271 @@ class ElearningController extends Controller
 
 
     /**
+     * Template CSV bank soal: panitia menyiapkan soal di spreadsheet, lalu impor
+     * sekaligus. Pemisah titik koma supaya Excel regional Indonesia membuka rapi.
+     */
+    public function questionTemplate(): StreamedResponse
+    {
+        $header = ['mapel', 'babak', 'pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci', 'pembahasan'];
+        $rows = [
+            ['IPA', 'Penyisihan', 'Zat yang mempercepat reaksi tanpa ikut bereaksi disebut ...', 'Katalis', 'Inhibitor', 'Pelarut', 'Senyawa', '', 'A', 'Katalis mempercepat reaksi tanpa terpakai.'],
+            ['IPA', 'Final', 'Planet terdekat dengan matahari adalah ...', 'Venus', 'Merkurius', 'Bumi', 'Mars', '', 'B', ''],
+        ];
+
+        return response()->streamDownload(function () use ($header, $rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, $header, ';');
+            foreach ($rows as $row) {
+                fputcsv($out, $row, ';');
+            }
+            fclose($out);
+        }, 'template-bank-soal-fpm.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Unduh bank soal satu mapel dalam format yang sama dengan template impor.
+     */
+    public function exportQuestions(OlympiadSubject $subject): StreamedResponse
+    {
+        $subject->load('rounds');
+        $roundNames = $subject->rounds->pluck('name', 'id');
+        $header = ['mapel', 'babak', 'pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci', 'pembahasan'];
+        $questions = $subject->questions()->orderBy('id')->get();
+        $subjectName = $subject->name;
+
+        return response()->streamDownload(function () use ($subjectName, $roundNames, $header, $questions) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, $header, ';');
+            foreach ($questions as $question) {
+                $options = $question->options ?? [];
+                $row = [
+                    $subjectName,
+                    $roundNames[$question->round_id] ?? '',
+                    $question->question_text,
+                    $options['A'] ?? '',
+                    $options['B'] ?? '',
+                    $options['C'] ?? '',
+                    $options['D'] ?? '',
+                    $options['E'] ?? '',
+                    $question->answer_key,
+                    $question->explanation ?? '',
+                ];
+                fputcsv($out, $row, ';');
+            }
+            fclose($out);
+        }, 'bank-soal-'.Str::slug($subjectName).'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Impor bank soal dari berkas CSV (kolom sama dengan template). Kolom "babak"
+     * boleh kosong bila panitia memilih babak tujuan di form.
+     */
+    public function importFile(Request $request, OlympiadSubject $subject): RedirectResponse
+    {
+        $data = $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'round_id' => ['nullable', 'integer', 'exists:olympiad_rounds,id'],
+        ]);
+
+        $defaultRoundId = isset($data['round_id']) && $data['round_id'] !== null ? (int) $data['round_id'] : null;
+        $this->ensureRoundBelongs($defaultRoundId, $subject->id);
+
+        $content = (string) file_get_contents($data['file']->getRealPath());
+        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
+        $lines = array_values(array_filter(preg_split('/\r\n|\r|\n/', trim($content)), fn ($line) => trim($line) !== ''));
+
+        if (count($lines) < 2) {
+            return back()->with('error', 'Berkas kosong. Unduh template lalu isi minimal satu soal.');
+        }
+
+        $delimiter = $this->detectDelimiter($lines[0]);
+        $header = array_map(fn ($cell) => $this->normalizeHeader($cell), str_getcsv($lines[0], $delimiter));
+        $index = array_flip($header);
+
+        foreach (['pertanyaan', 'kunci'] as $required) {
+            if (! isset($index[$required])) {
+                return back()->with('error', 'Kolom "'.$required.'" tidak ditemukan. Pakai template terbaru.');
+            }
+        }
+
+        $roundMap = $subject->rounds()->get()->keyBy(fn (OlympiadRound $round) => Str::slug($round->name));
+        $created = 0;
+        $failed = [];
+
+        DB::transaction(function () use ($lines, $delimiter, $index, $subject, $roundMap, $defaultRoundId, &$created, &$failed) {
+            foreach (array_slice($lines, 1) as $offset => $line) {
+                $rowNumber = $offset + 2;
+                $cells = str_getcsv($line, $delimiter);
+                $value = function (string $key) use ($cells, $index): string {
+                    $position = $index[$key] ?? null;
+
+                    return $position === null ? '' : trim((string) ($cells[$position] ?? ''));
+                };
+
+                $text = $value('pertanyaan');
+                $answer = strtoupper($value('kunci'));
+
+                if ($text === '' || ! preg_match('/^[A-E]$/', $answer)) {
+                    $failed[] = 'Baris '.$rowNumber.': pertanyaan atau kunci tidak valid';
+
+                    continue;
+                }
+
+                $options = [];
+                foreach (['a', 'b', 'c', 'd', 'e'] as $letter) {
+                    $option = $value('opsi_'.$letter);
+                    if ($option !== '') {
+                        $options[strtoupper($letter)] = $option;
+                    }
+                }
+
+                if (count($options) < 4 || ! isset($options[$answer])) {
+                    $failed[] = 'Baris '.$rowNumber.': opsi minimal A-D dan kunci harus salah satu opsi';
+
+                    continue;
+                }
+
+                $roundId = $defaultRoundId;
+                $roundName = $value('babak');
+                if ($roundName !== '' && ! $roundId) {
+                    $round = $roundMap->get(Str::slug($roundName));
+                    if (! $round) {
+                        $failed[] = 'Baris '.$rowNumber.': babak "'.$roundName.'" belum ada di mapel ini';
+
+                        continue;
+                    }
+                    $roundId = $round->id;
+                }
+
+                $subject->questions()->create([
+                    'round_id' => $roundId,
+                    'question_text' => $text,
+                    'options' => $options,
+                    'answer_key' => $answer,
+                    'explanation' => $value('pembahasan') ?: null,
+                    'is_active' => true,
+                ]);
+                $created++;
+            }
+        });
+
+        $message = $created.' soal diimpor dari berkas.';
+        if ($failed) {
+            return back()->with('success', $message)
+                ->with('error', 'Sebagian gagal: '.implode('; ', array_slice($failed, 0, 3)));
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Pindahkan banyak soal ke satu babak sekaligus (hindari pilih satu per satu).
+     */
+    public function assignRound(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'question_ids' => ['required', 'array', 'min:1'],
+            'question_ids.*' => ['integer', 'exists:olympiad_questions,id'],
+            'round_id' => ['nullable', 'integer', 'exists:olympiad_rounds,id'],
+        ]);
+
+        $roundId = $data['round_id'] ?? null;
+        $questions = OlympiadQuestion::whereIn('id', $data['question_ids'])->get();
+
+        if ($roundId) {
+            $round = OlympiadRound::findOrFail($roundId);
+            foreach ($questions as $question) {
+                abort_unless($question->subject_id === $round->subject_id, 422, 'Soal dan babak harus dari mapel yang sama.');
+            }
+        }
+
+        OlympiadQuestion::whereIn('id', $questions->pluck('id'))->update(['round_id' => $roundId]);
+
+        return back()->with('success', $questions->count().' soal diperbarui babaknya.');
+    }
+
+    /**
+     * Buat babak standar (Penyisihan + Final) untuk mapel yang belum punya babak.
+     */
+    public function bulkRounds(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'subject_ids' => ['nullable', 'array'],
+            'subject_ids.*' => ['integer', 'exists:olympiad_subjects,id'],
+        ]);
+
+        $query = OlympiadSubject::query();
+        if (! empty($data['subject_ids'])) {
+            $query->whereIn('id', $data['subject_ids']);
+        }
+
+        $created = 0;
+        $skipped = 0;
+
+        foreach ($query->get() as $subject) {
+            if ($subject->rounds()->exists()) {
+                $skipped++;
+
+                continue;
+            }
+
+            foreach ([
+                ['Penyisihan', 'penyisihan', 1, null],
+                ['Final', 'final', 2, 20],
+            ] as [$name, $slug, $order, $qualifiers]) {
+                OlympiadRound::create([
+                    'subject_id' => $subject->id,
+                    'name' => $name,
+                    'slug' => $slug,
+                    'sort_order' => $order,
+                    'questions_to_serve' => 100,
+                    'duration_minutes' => 120,
+                    'qualifiers_limit' => $qualifiers,
+                    'is_active' => true,
+                ]);
+                $created++;
+            }
+        }
+
+        if ($created === 0) {
+            return back()->with('error', 'Semua mapel sudah punya babak. Tidak ada yang dibuat.');
+        }
+
+        return back()->with('success', $created.' babak dibuat'.($skipped ? ' · '.$skipped.' mapel dilewati karena sudah punya babak' : '').'.');
+    }
+
+    private function detectDelimiter(string $headerLine): string
+    {
+        $candidates = [';' => 0, ',' => 0, "\t" => 0];
+        foreach (array_keys($candidates) as $delimiter) {
+            $candidates[$delimiter] = substr_count($headerLine, $delimiter);
+        }
+        arsort($candidates);
+
+        return (string) array_key_first($candidates);
+    }
+
+    private function normalizeHeader(string $cell): string
+    {
+        $value = Str::slug(trim(str_replace(["\xEF\xBB\xBF"], '', $cell)), '_');
+
+        return match ($value) {
+            'soal', 'pertanyaan_soal' => 'pertanyaan',
+            'jawaban', 'kunci_jawaban' => 'kunci',
+            'penjelasan', 'pembahasan_soal' => 'pembahasan',
+            'a', 'pilihan_a', 'opsi_a' => 'opsi_a',
+            'b', 'pilihan_b', 'opsi_b' => 'opsi_b',
+            'c', 'pilihan_c', 'opsi_c' => 'opsi_c',
+            'd', 'pilihan_d', 'opsi_d' => 'opsi_d',
+            'e', 'pilihan_e', 'opsi_e' => 'opsi_e',
+            default => $value,
+        };
+    }
+
+
+    /**
      * Kelola babak olimpiade (penyisihan, final, dst.) + peringkat.
      */
     public function rounds(OlympiadSubject $subject): Response

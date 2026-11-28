@@ -1,6 +1,5 @@
 import { Head, router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { subjectTheme } from '../../lib/olympiadTheme';
 
 /** Ambil token CSRF dari cookie Laravel (XSRF-TOKEN) untuk fetch AJAX. */
 function csrfToken() {
@@ -21,7 +20,6 @@ function formatClock(seconds) {
 }
 
 export default function CbtAttempt({ attempt, questions = [], answers = {} }) {
-    const theme = subjectTheme(attempt.subject);
     const [picked, setPicked] = useState(answers ?? {});
     const [active, setActive] = useState(0);
     const [secondsLeft, setSecondsLeft] = useState(attempt.seconds_left ?? 0);
@@ -108,26 +106,22 @@ export default function CbtAttempt({ attempt, questions = [], answers = {} }) {
         <>
             <Head title={`Ujian ${attempt.subject}`} />
 
-            <div className="min-h-screen bg-slate-100">
-                <header className={`bg-gradient-to-r ${theme.gradient} px-4 py-3 text-white shadow-md sm:px-6`}>
-                    <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70">
+            <div className="cbt-app cbt-exam">
+                <header className="cbt-examhead">
+                    <div className="cbt-wrap cbt-wrap--wide cbt-examhead__inner">
+                        <div className="cbt-examhead__id">
+                            <p className="cbt-examhead__kicker">
                                 {attempt.subject}
                                 {attempt.round ? ` · ${attempt.round}` : ''}
                             </p>
-                            <p className="text-sm font-semibold">{attempt.participant}</p>
+                            <p className="cbt-examhead__who">{attempt.participant}</p>
                         </div>
-                        <div className="flex items-center gap-3">
-                            <span className="rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/25">
+                        <div className="cbt-examhead__tools">
+                            <span className="cbt-pill cbt-tnum">
                                 {answeredCount}/{attempt.total} terjawab
                             </span>
-                            <span
-                                className={`rounded-lg px-3 py-1.5 font-mono text-base font-bold ${
-                                    lowTime ? 'bg-rose-600 text-white' : 'bg-white/15 text-white ring-1 ring-white/25'
-                                }`}
-                                aria-live="polite"
-                            >
+                            <span className={`cbt-clock${lowTime ? ' cbt-clock--low' : ''}`} aria-live="polite">
+                                <span className="cbt-clock__label">Sisa</span>
                                 {formatClock(secondsLeft)}
                             </span>
                         </div>
@@ -135,31 +129,30 @@ export default function CbtAttempt({ attempt, questions = [], answers = {} }) {
                 </header>
 
                 {(offline || saving) && (
-                    <div className="mx-auto max-w-5xl px-4 pt-3 sm:px-6">
-                        <p
-                            className={`rounded-lg px-3 py-2 text-xs font-medium ${
-                                offline ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
-                            }`}
-                        >
-                            {offline
-                                ? 'Jawaban belum tersimpan. Periksa koneksi, lalu pilih ulang jawaban.'
-                                : 'Menyimpan jawaban…'}
-                        </p>
+                    <div className="cbt-wrap cbt-wrap--wide cbt-savebar">
+                        <div className={offline ? 'cbt-savebar--offline' : 'cbt-savebar--saving'}>
+                            <p>
+                                {offline
+                                    ? 'Jawaban belum tersimpan. Periksa koneksi, lalu pilih ulang jawaban.'
+                                    : 'Menyimpan jawaban…'}
+                            </p>
+                        </div>
                     </div>
                 )}
 
-                <main className="mx-auto grid max-w-5xl gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[1fr_220px]">
-                    <section className="rounded-2xl bg-white p-5 shadow-sm">
+                <main className="cbt-wrap cbt-wrap--wide cbt-examgrid">
+                    <section className="cbt-question">
                         {current ? (
                             <>
-                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                                    Soal {active + 1} dari {attempt.total}
-                                </p>
-                                <h1 className="mt-2 whitespace-pre-line text-base font-semibold leading-relaxed text-slate-900">
-                                    {current.text}
-                                </h1>
+                                <div className="cbt-qmeta">
+                                    <span>
+                                        Soal <strong>{active + 1}</strong> dari {attempt.total}
+                                    </span>
+                                    <span>{picked[current.id] ? 'Sudah dijawab' : 'Belum dijawab'}</span>
+                                </div>
+                                <h1 className="cbt-qtext">{current.text}</h1>
 
-                                <div className="mt-4 space-y-2">
+                                <div className="cbt-options">
                                     {current.options.map((option, index) => {
                                         const letter = String.fromCharCode(65 + index);
                                         const chosen = picked[current.id] === letter;
@@ -169,39 +162,31 @@ export default function CbtAttempt({ attempt, questions = [], answers = {} }) {
                                                 key={option.key}
                                                 type="button"
                                                 onClick={() => choose(current.id, letter)}
-                                                className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${
-                                                    chosen
-                                                        ? `${theme.border} ${theme.soft} ${theme.text} font-semibold`
-                                                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                                                }`}
+                                                className={`cbt-option${chosen ? ' is-on' : ''}`}
                                             >
-                                                <span
-                                                    className={`mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full text-xs font-bold ${
-                                                        chosen ? `${theme.dot} text-white` : 'bg-slate-100 text-slate-600'
-                                                    }`}
-                                                >
-                                                    {letter}
-                                                </span>
-                                                <span className="whitespace-pre-line">{option.text}</span>
+                                                <span className="cbt-option__key">{letter}</span>
+                                                <span className="cbt-option__text">{option.text}</span>
                                             </button>
                                         );
                                     })}
                                 </div>
 
-                                <div className="mt-5 flex items-center justify-between gap-3">
+                                <div className="cbt-stepnav">
                                     <button
                                         type="button"
                                         onClick={() => setActive((value) => Math.max(0, value - 1))}
                                         disabled={active === 0}
-                                        className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 disabled:opacity-40"
+                                        className="cbt-btn cbt-btn--outline cbt-btn--sm"
                                     >
                                         ← Sebelumnya
                                     </button>
                                     {active < questions.length - 1 ? (
                                         <button
                                             type="button"
-                                            onClick={() => setActive((value) => Math.min(questions.length - 1, value + 1))}
-                                            className={`rounded-lg ${theme.button} px-4 py-2 text-sm font-semibold text-white`}
+                                            onClick={() =>
+                                                setActive((value) => Math.min(questions.length - 1, value + 1))
+                                            }
+                                            className="cbt-btn cbt-btn--sm"
                                         >
                                             Berikutnya →
                                         </button>
@@ -209,21 +194,21 @@ export default function CbtAttempt({ attempt, questions = [], answers = {} }) {
                                         <button
                                             type="button"
                                             onClick={() => setConfirmFinish(true)}
-                                            className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
+                                            className="cbt-btn cbt-btn--gold cbt-btn--sm"
                                         >
-                                            Selesai & kumpulkan
+                                            Selesai &amp; kumpulkan
                                         </button>
                                     )}
                                 </div>
                             </>
                         ) : (
-                            <p className="text-sm text-slate-500">Soal tidak tersedia.</p>
+                            <p className="cbt-small cbt-muted">Soal tidak tersedia.</p>
                         )}
                     </section>
 
-                    <aside className="rounded-2xl bg-white p-4 shadow-sm">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Nomor soal</p>
-                        <div className="mt-2 grid grid-cols-5 gap-1.5">
+                    <aside className="cbt-side">
+                        <p className="cbt-side__title">Nomor soal</p>
+                        <div className="cbt-navgrid">
                             {questions.map((question, index) => {
                                 const done = Boolean(picked[question.id]);
 
@@ -232,12 +217,10 @@ export default function CbtAttempt({ attempt, questions = [], answers = {} }) {
                                         key={question.id}
                                         type="button"
                                         onClick={() => setActive(index)}
-                                        className={`h-8 rounded-md text-xs font-bold ${
-                                            index === active
-                                                ? 'bg-slate-900 text-white'
-                                                : done
-                                                  ? `${theme.dot} text-white`
-                                                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                        aria-current={index === active ? 'step' : undefined}
+                                        aria-label={`Soal ${index + 1}${done ? ', sudah dijawab' : ', belum dijawab'}`}
+                                        className={`cbt-navbtn${index === active ? ' is-active' : ''}${
+                                            index !== active && done ? ' is-done' : ''
                                         }`}
                                     >
                                         {index + 1}
@@ -248,11 +231,11 @@ export default function CbtAttempt({ attempt, questions = [], answers = {} }) {
                         <button
                             type="button"
                             onClick={() => setConfirmFinish(true)}
-                            className="mt-4 w-full rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+                            className="cbt-btn cbt-btn--gold cbt-btn--sm cbt-btn--block"
                         >
                             Kumpulkan jawaban
                         </button>
-                        <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+                        <p className="cbt-side__note">
                             Jawaban tersimpan otomatis. Ujian terkumpul sendiri saat waktu habis.
                         </p>
                     </aside>
@@ -260,26 +243,22 @@ export default function CbtAttempt({ attempt, questions = [], answers = {} }) {
             </div>
 
             {confirmFinish && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 px-4">
-                    <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
-                        <h2 className="text-base font-bold text-slate-900">Kumpulkan jawaban?</h2>
-                        <p className="mt-1 text-sm text-slate-600">
+                <div className="cbt-modal">
+                    <div className="cbt-modal__box">
+                        <h2>Kumpulkan jawaban?</h2>
+                        <p>
                             {answeredCount} dari {attempt.total} soal terjawab. Setelah dikumpulkan, jawaban tidak
                             dapat diubah.
                         </p>
-                        <div className="mt-4 flex justify-end gap-2">
+                        <div className="cbt-modal__actions">
                             <button
                                 type="button"
                                 onClick={() => setConfirmFinish(false)}
-                                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-600"
+                                className="cbt-btn cbt-btn--outline cbt-btn--sm"
                             >
                                 Periksa lagi
                             </button>
-                            <button
-                                type="button"
-                                onClick={finish}
-                                className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
-                            >
+                            <button type="button" onClick={finish} className="cbt-btn cbt-btn--sm">
                                 Ya, kumpulkan
                             </button>
                         </div>

@@ -1,6 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import CbtLayout from '../../Layouts/CbtLayout';
-import { subjectTheme } from '../../lib/olympiadTheme';
 
 function fmt(value) {
     if (!value) {
@@ -16,106 +15,106 @@ function fmt(value) {
     });
 }
 
-export default function CbtResult({ attempt, review = [] }) {
-    const theme = subjectTheme(attempt.subject);
+const FLAG = {
+    benar: 'cbt-badge--ok',
+    salah: 'cbt-badge--danger',
+    kosong: 'cbt-badge--muted',
+};
 
+export default function CbtResult({ attempt, review = [] }) {
     return (
         <CbtLayout title={`Hasil ${attempt.round ?? attempt.subject}`}>
-            <div className={`overflow-hidden rounded-2xl bg-gradient-to-br ${theme.gradient} px-6 py-6 text-white shadow-lg`}>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">
+            <section className="cbt-scorecard">
+                <p className="cbt-eyebrow cbt-eyebrow--gold">
                     Hasil ujian · {attempt.subject}
                     {attempt.round ? ` · ${attempt.round}` : ''}
                 </p>
-                <h1 className="mt-1 text-2xl font-bold">{attempt.participant}</h1>
-                {attempt.school && <p className="text-sm text-white/75">{attempt.school}</p>}
+                <h1>{attempt.participant}</h1>
+                {attempt.school && <p className="cbt-scorecard__sub">{attempt.school}</p>}
 
-                <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-                    <div className="rounded-xl bg-white/10 px-2 py-3 ring-1 ring-white/20">
-                        <p className="text-[10px] uppercase tracking-wide text-white/70">Nilai</p>
-                        <p className="text-2xl font-bold">{attempt.score}</p>
+                <div className="cbt-metrics">
+                    <div className="cbt-metric">
+                        <p className="cbt-metric__label">Nilai</p>
+                        <p className="cbt-metric__value">{attempt.score}</p>
                     </div>
-                    <div className="rounded-xl bg-white/10 px-2 py-3 ring-1 ring-white/20">
-                        <p className="text-[10px] uppercase tracking-wide text-white/70">Benar</p>
-                        <p className="text-2xl font-bold">
-                            {attempt.correct_count}/{attempt.total_questions}
+                    <div className="cbt-metric">
+                        <p className="cbt-metric__label">Benar</p>
+                        <p className="cbt-metric__value">
+                            {attempt.correct_count}
+                            <small>/{attempt.total_questions}</small>
                         </p>
                     </div>
-                    <div className="rounded-xl bg-white/10 px-2 py-3 ring-1 ring-white/20">
-                        <p className="text-[10px] uppercase tracking-wide text-white/70">Peringkat</p>
-                        <p className="text-2xl font-bold">{attempt.rank ?? '—'}</p>
+                    <div className="cbt-metric">
+                        <p className="cbt-metric__label">Peringkat</p>
+                        <p className="cbt-metric__value">{attempt.rank ?? '—'}</p>
                     </div>
                 </div>
 
-                <p className="mt-4 text-[11px] text-white/70">
-                    Mulai {fmt(attempt.started_at)} · selesai {fmt(attempt.finished_at)}
+                <p className="cbt-scorecard__foot">
+                    Mulai {fmt(attempt.started_at)} · Selesai {fmt(attempt.finished_at)}
                 </p>
                 {!attempt.results_published && (
-                    <p className="mt-2 inline-flex rounded-full bg-amber-300 px-3 py-1 text-[11px] font-bold text-amber-950">
-                        Peringkat resmi menunggu pengumuman panitia
-                    </p>
+                    <p className="cbt-scorecard__flag">Peringkat resmi menunggu pengumuman panitia</p>
                 )}
-            </div>
+            </section>
 
-            <div className="mt-4 flex flex-wrap gap-2">
-                <Link
-                    href="/olimpiade/ruang"
-                    className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
-                >
+            <div className="cbt-btnrow cbt-section">
+                <Link href="/olimpiade/ruang" className="cbt-btn cbt-btn--outline cbt-btn--sm">
                     ← Ruang peserta
                 </Link>
             </div>
 
             {review.length > 0 && (
-                <div className="mt-4 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-                    <div className="border-b border-slate-100 px-5 py-3">
-                        <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">Pembahasan jawaban</h2>
+                <section className="cbt-section">
+                    <div className="cbt-section__head">
+                        <h2>Pembahasan jawaban</h2>
+                        <span className="cbt-small cbt-muted">{review.length} soal</span>
                     </div>
-                    <ul className="divide-y divide-slate-100">
-                        {review.map((item) => (
-                            <li key={item.no} className="px-5 py-4">
-                                <div className="flex items-start justify-between gap-3">
-                                    <p className="text-sm font-semibold text-slate-800">
-                                        {item.no}. <span className="whitespace-pre-line font-normal">{item.text}</span>
-                                    </p>
-                                    <span
-                                        className={`flex-none rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                                            item.is_correct
-                                                ? 'bg-emerald-100 text-emerald-800'
-                                                : item.chosen
-                                                  ? 'bg-rose-100 text-rose-800'
-                                                  : 'bg-slate-200 text-slate-700'
-                                        }`}
-                                    >
-                                        {item.is_correct ? 'Benar' : item.chosen ? 'Salah' : 'Kosong'}
-                                    </span>
-                                </div>
-                                <div className="mt-2 space-y-1 text-sm">
-                                    {Object.entries(item.options).map(([key, text]) => {
-                                        const isKey = key === item.correct;
-                                        const isChosen = key === item.chosen;
+                    <div className="cbt-panel">
+                        <ul>
+                            {review.map((item) => {
+                                const flag = item.is_correct ? 'benar' : item.chosen ? 'salah' : 'kosong';
 
-                                        return (
-                                            <p
-                                                key={key}
-                                                className={`rounded-md px-2 py-1 ${
-                                                    isKey
-                                                        ? 'bg-emerald-50 font-semibold text-emerald-800'
-                                                        : isChosen
-                                                          ? 'bg-rose-50 text-rose-800'
-                                                          : 'text-slate-600'
-                                                }`}
-                                            >
-                                                {key}. {text}
-                                                {isKey && ' ✓'}
-                                                {isChosen && !isKey && ' ← jawaban Anda'}
+                                return (
+                                    <li key={item.no} className="cbt-reviewitem">
+                                        <div className="cbt-reviewitem__head">
+                                            <p className="cbt-reviewitem__q">
+                                                <span className="cbt-tnum cbt-muted">{item.no}.</span>{' '}
+                                                <span>{item.text}</span>
                                             </p>
-                                        );
-                                    })}
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
+                                            <span className={`cbt-badge ${FLAG[flag]}`}>
+                                                {item.is_correct ? 'Benar' : item.chosen ? 'Salah' : 'Kosong'}
+                                            </span>
+                                        </div>
+                                        <div className="cbt-reviewitem__opts">
+                                            {Object.entries(item.options).map(([key, text]) => {
+                                                const isKey = key === item.correct;
+                                                const isChosen = key === item.chosen;
+
+                                                return (
+                                                    <p
+                                                        key={key}
+                                                        className={`cbt-optrow${
+                                                            isKey
+                                                                ? ' cbt-optrow--key'
+                                                                : isChosen
+                                                                  ? ' cbt-optrow--chosen'
+                                                                  : ''
+                                                        }`}
+                                                    >
+                                                        {key}. {text}
+                                                        {isKey && ' ✓'}
+                                                        {isChosen && !isKey && ' ← jawaban Anda'}
+                                                    </p>
+                                                );
+                                            })}
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                </section>
             )}
         </CbtLayout>
     );

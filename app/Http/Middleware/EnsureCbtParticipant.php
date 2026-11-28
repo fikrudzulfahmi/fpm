@@ -33,6 +33,7 @@ class EnsureCbtParticipant
             'id' => $participant->id,
             'name' => $participant->full_name,
             'school' => $participant->registration?->school?->school_name,
+            'nisn' => $participant->nisn,
             'competition' => $participant->registration?->competition?->name,
         ]);
 

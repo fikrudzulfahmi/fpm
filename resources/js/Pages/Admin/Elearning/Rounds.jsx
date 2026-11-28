@@ -87,106 +87,95 @@ export default function AdminElearningRounds({ subject, rounds = [], participant
         <AppLayout title="Babak Olimpiade">
             <Head title={`Babak · ${subject.name}`} />
 
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="page-head-row">
                 <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">CBT Olimpiade</p>
-                    <h1 className="text-lg font-bold text-slate-900">Babak · {subject.name}</h1>
-                    <p className="text-xs text-slate-500">
+                    <Link href="/admin/elearning" className="text-sm font-medium text-slate-500 hover:text-slate-800">
+                        ← CBT Olimpiade
+                    </Link>
+                    <h1 className="page-title mt-1">Babak · {subject.name}</h1>
+                    <p className="page-sub">
                         Atur urutan babak (penyisihan lalu final), jumlah soal, waktu, dan peserta yang lolos. Default
                         mengikuti juknis: penyisihan 100 soal/120 menit, final 20 nilai tertinggi.
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <Link
-                        href={`/admin/elearning/${subject.id}/soal`}
-                        className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
-                    >
+                    <Link href={`/admin/elearning/${subject.id}/soal`} className="btn btn--ghost btn--sm">
                         Bank soal
                     </Link>
-                    <button
-                        type="button"
-                        onClick={startCreate}
-                        className="rounded-lg bg-emerald-900 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-950"
-                    >
+                    <button type="button" onClick={startCreate} className="btn btn--dark btn--sm">
                         + Tambah babak
                     </button>
                 </div>
             </div>
 
             {flash?.success && (
-                <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
-                    {flash.success}
-                </p>
+                <div className="flash flash--ok">
+                    <p>{flash.success}</p>
+                </div>
             )}
             {flash?.error && (
-                <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 ring-1 ring-rose-200">
-                    {flash.error}
-                </p>
+                <div className="flash flash--err">
+                    <p>{flash.error}</p>
+                </div>
             )}
 
-            <div className="mt-4 space-y-3">
+            <div className="grid gap-3">
                 {rounds.length === 0 && (
-                    <p className="rounded-2xl bg-white px-4 py-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">
-                        Belum ada babak. Buat "Penyisihan" dulu, lalu "Final" dengan batas 20 peserta lolos.
-                    </p>
+                    <section className="panel panel--pad">
+                        <h2 className="panel__title">Belum ada babak</h2>
+                        <p className="page-sub">
+                            Buat "Penyisihan" dulu, lalu "Final" dengan batas 20 peserta lolos.
+                        </p>
+                    </section>
                 )}
 
                 {rounds.map((round) => (
-                    <section key={round.id} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-                        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
-                            <div>
-                                <p className="text-sm font-bold text-slate-900">
+                    <section key={round.id} className="panel panel--flush">
+                        <div className="panel__head">
+                            <div className="min-w-0">
+                                <h2 className="text-base font-bold text-slate-900">
                                     {round.sort_order}. {round.name}
                                     {!round.is_active && (
-                                        <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">
-                                            nonaktif
-                                        </span>
+                                        <span className="badge badge--status badge--neutral ml-2">nonaktif</span>
                                     )}
-                                </p>
-                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                    {round.results_published_at && (
+                                        <span className="badge badge--status badge--approved ml-2">hasil diumumkan</span>
+                                    )}
+                                </h2>
+                                <p className="page-sub">
                                     {round.questions_to_serve} soal · {round.duration_minutes} menit
                                     {round.qualifiers_limit ? ` · ${round.qualifiers_limit} lolos` : ' · semua peserta'}
                                 </p>
-                                <p className="text-[11px] text-slate-400">
+                                <p className="text-xs text-slate-500">
                                     Bank soal {round.question_count} · percobaan {round.attempts_count} · selesai{' '}
                                     {round.finished_count} · peserta cabang {participants_count}
                                 </p>
-                                <p className="text-[11px] text-slate-400">
-                                    Buka {fmt(round.opens_at)} · tutup {fmt(round.closes_at)}
-                                </p>
+                                <p className="text-xs text-slate-500">Buka {fmt(round.opens_at)} · tutup {fmt(round.closes_at)}</p>
                             </div>
 
-                            <div className="flex flex-wrap gap-1.5">
-                                <button
-                                    type="button"
-                                    onClick={() => startEdit(round)}
-                                    className="rounded-md bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
-                                >
+                            <div className="flex flex-wrap items-center gap-2">
+                                <button type="button" onClick={() => startEdit(round)} className="btn btn--ghost btn--sm">
                                     Ubah
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => togglePublish(round)}
-                                    className={`rounded-md px-2.5 py-1.5 text-[11px] font-bold ${
-                                        round.results_published_at
-                                            ? 'bg-amber-100 text-amber-900 hover:bg-amber-200'
-                                            : 'bg-emerald-900 text-white hover:bg-emerald-950'
-                                    }`}
+                                    className={`btn btn--sm ${round.results_published_at ? 'btn--ghost' : 'btn--dark'}`}
                                 >
                                     {round.results_published_at ? 'Batalkan pengumuman' : 'Umumkan hasil'}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => removeRound(round)}
-                                    className="rounded-md bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100"
+                                    className="btn btn--ghost btn--sm"
                                 >
-                                    Hapus
+                                    <span className="text-rose-600">Hapus</span>
                                 </button>
                             </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-[11px]">
-                            <p className={round.results_published_at ? 'font-semibold text-emerald-700' : 'text-slate-500'}>
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-2.5">
+                            <p className="text-xs text-slate-500">
                                 {round.results_published_at
                                     ? `Hasil diumumkan ${fmt(round.results_published_at)} — peringkat tampil ke peserta.`
                                     : 'Hasil belum diumumkan. Peserta belum melihat peringkat dan belum bisa masuk babak berikutnya.'}
@@ -194,44 +183,52 @@ export default function AdminElearningRounds({ subject, rounds = [], participant
                             <button
                                 type="button"
                                 onClick={() => setOpenBoard(openBoard === round.id ? null : round.id)}
-                                className="font-semibold text-emerald-800 hover:text-emerald-950"
+                                className="text-xs font-bold text-slate-800 hover:text-slate-950 hover:underline"
                             >
                                 {openBoard === round.id ? 'Sembunyikan peringkat' : 'Lihat peringkat'}
                             </button>
                         </div>
 
                         {openBoard === round.id && (
-                            <div className="border-t border-slate-100 px-4 py-3">
+                            <div>
                                 {round.board.length === 0 ? (
-                                    <p className="text-xs text-slate-500">Belum ada peserta yang menyelesaikan babak ini.</p>
+                                    <p className="px-5 py-3 text-xs text-slate-500">
+                                        Belum ada peserta yang menyelesaikan babak ini.
+                                    </p>
                                 ) : (
                                     <div className="overflow-x-auto">
-                                        <table className="w-full text-left text-xs">
+                                        <table className="data-table">
                                             <thead>
-                                                <tr className="text-[10px] uppercase tracking-wide text-slate-400">
-                                                    <th className="py-1.5 pr-2">#</th>
-                                                    <th className="py-1.5 pr-2">Peserta</th>
-                                                    <th className="py-1.5 pr-2">Sekolah</th>
-                                                    <th className="py-1.5 pr-2 text-right">Nilai</th>
-                                                    <th className="py-1.5 pr-2 text-right">Benar</th>
-                                                    <th className="py-1.5">Selesai</th>
+                                                <tr>
+                                                    <th scope="col">#</th>
+                                                    <th scope="col">Peserta</th>
+                                                    <th scope="col">Sekolah</th>
+                                                    <th scope="col" style={{ textAlign: 'right' }}>
+                                                        Nilai
+                                                    </th>
+                                                    <th scope="col" style={{ textAlign: 'right' }}>
+                                                        Benar
+                                                    </th>
+                                                    <th scope="col">Selesai</th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-100">
+                                            <tbody>
                                                 {round.board.map((row) => {
                                                     const qualified =
                                                         !round.qualifiers_limit || row.rank <= round.qualifiers_limit;
 
                                                     return (
-                                                        <tr key={row.participant_id} className={qualified ? '' : 'text-slate-400'}>
-                                                            <td className="py-1.5 pr-2 font-bold">{row.rank}</td>
-                                                            <td className="py-1.5 pr-2">{row.name}</td>
-                                                            <td className="py-1.5 pr-2">{row.school ?? '—'}</td>
-                                                            <td className="py-1.5 pr-2 text-right font-semibold">{row.score}</td>
-                                                            <td className="py-1.5 pr-2 text-right">
+                                                        <tr key={row.participant_id} className={qualified ? '' : 'opacity-60'}>
+                                                            <td className="font-bold">{row.rank}</td>
+                                                            <td>{row.name}</td>
+                                                            <td>{row.school ?? '—'}</td>
+                                                            <td style={{ textAlign: 'right' }} className="font-semibold">
+                                                                {row.score}
+                                                            </td>
+                                                            <td style={{ textAlign: 'right' }}>
                                                                 {row.correct_count}/{row.total_questions}
                                                             </td>
-                                                            <td className="py-1.5">{fmt(row.finished_at)}</td>
+                                                            <td>{fmt(row.finished_at)}</td>
                                                         </tr>
                                                     );
                                                 })}
@@ -246,89 +243,84 @@ export default function AdminElearningRounds({ subject, rounds = [], participant
             </div>
 
             {form && (
-                <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 px-4 py-8">
-                    <form onSubmit={submit} className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl">
-                        <h2 className="text-base font-bold text-slate-900">
-                            {form.id ? 'Ubah babak' : 'Tambah babak'}
-                        </h2>
+                <div className="modal" role="presentation">
+                    <div className="modal__backdrop" aria-hidden="true" />
+                    <form onSubmit={submit} className="modal__card modal__card--md">
+                        <header className="modal__head">
+                            <div className="min-w-0">
+                                <h2 className="modal__title">{form.id ? 'Ubah babak' : 'Tambah babak'}</h2>
+                                <p className="modal__sub">Urutan menentukan tampil babak di portal peserta.</p>
+                            </div>
+                        </header>
 
-                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                            <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
-                                Nama babak
-                                <input
-                                    type="text"
-                                    value={form.name}
-                                    onChange={(event) => setForm({ ...form, name: event.target.value })}
-                                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                                    placeholder="Penyisihan / Final"
-                                    required
-                                />
-                            </label>
-
-                            {[
-                                ['sort_order', 'Urutan'],
-                                ['questions_to_serve', 'Jumlah soal'],
-                                ['duration_minutes', 'Durasi (menit)'],
-                                ['qualifiers_limit', 'Peserta lolos (kosongkan = semua)'],
-                            ].map(([key, label]) => (
-                                <label key={key} className="text-xs font-semibold text-slate-700">
-                                    {label}
+                        <div className="modal__body">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <label className="sm:col-span-2">
+                                    Nama babak
                                     <input
-                                        type="number"
-                                        min={key === 'qualifiers_limit' ? 1 : 1}
-                                        value={form[key]}
-                                        onChange={(event) => setForm({ ...form, [key]: event.target.value })}
-                                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                                        required={key !== 'qualifiers_limit'}
+                                        type="text"
+                                        value={form.name}
+                                        onChange={(event) => setForm({ ...form, name: event.target.value })}
+                                        placeholder="Penyisihan / Final"
+                                        required
                                     />
                                 </label>
-                            ))}
 
-                            <label className="text-xs font-semibold text-slate-700">
-                                Dibuka
-                                <input
-                                    type="datetime-local"
-                                    value={form.opens_at}
-                                    onChange={(event) => setForm({ ...form, opens_at: event.target.value })}
-                                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                                />
-                            </label>
-                            <label className="text-xs font-semibold text-slate-700">
-                                Ditutup
-                                <input
-                                    type="datetime-local"
-                                    value={form.closes_at}
-                                    onChange={(event) => setForm({ ...form, closes_at: event.target.value })}
-                                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                                />
-                            </label>
+                                {[
+                                    ['sort_order', 'Urutan'],
+                                    ['questions_to_serve', 'Jumlah soal'],
+                                    ['duration_minutes', 'Durasi (menit)'],
+                                    ['qualifiers_limit', 'Peserta lolos (kosongkan = semua)'],
+                                ].map(([key, label]) => (
+                                    <label key={key}>
+                                        {label}
+                                        <input
+                                            type="number"
+                                            min={key === 'qualifiers_limit' ? 1 : 1}
+                                            value={form[key]}
+                                            onChange={(event) => setForm({ ...form, [key]: event.target.value })}
+                                            required={key !== 'qualifiers_limit'}
+                                        />
+                                    </label>
+                                ))}
 
-                            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 sm:col-span-2">
-                                <input
-                                    type="checkbox"
-                                    checked={Boolean(form.is_active)}
-                                    onChange={(event) => setForm({ ...form, is_active: event.target.checked })}
-                                    className="h-4 w-4 rounded border-slate-300"
-                                />
-                                Babak aktif (tampil di portal peserta)
-                            </label>
+                                <label>
+                                    Dibuka
+                                    <input
+                                        type="datetime-local"
+                                        value={form.opens_at}
+                                        onChange={(event) => setForm({ ...form, opens_at: event.target.value })}
+                                    />
+                                </label>
+                                <label>
+                                    Ditutup
+                                    <input
+                                        type="datetime-local"
+                                        value={form.closes_at}
+                                        onChange={(event) => setForm({ ...form, closes_at: event.target.value })}
+                                    />
+                                </label>
+
+                                <label className="sm:col-span-2">
+                                    <input
+                                        type="checkbox" className="accent-[#064b3d]"
+                                        checked={Boolean(form.is_active)}
+                                        onChange={(event) => setForm({ ...form, is_active: event.target.checked })}
+                                        style={{ width: 16, height: 16, verticalAlign: '-2px' }}
+                                    />
+                                    <span className="ml-2">Babak aktif (tampil di portal peserta)</span>
+                                </label>
+                            </div>
                         </div>
 
-                        <div className="mt-5 flex justify-end gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setForm(null)}
-                                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-600"
-                            >
+                        <footer className="modal__foot">
+                            <button type="button" onClick={() => setForm(null)} className="btn btn--ghost btn--sm">
                                 Batal
                             </button>
-                            <button
-                                type="submit"
-                                className="rounded-lg bg-emerald-900 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-950"
-                            >
+                            <button type="submit" className="btn btn--dark btn--sm">
                                 Simpan
                             </button>
-                        </div>
+                        </footer>
                     </form>
                 </div>
             )}

@@ -1,6 +1,5 @@
 import { Link } from '@inertiajs/react';
 import CbtLayout from '../../Layouts/CbtLayout';
-import { subjectTheme } from '../../lib/olympiadTheme';
 
 function fmtWindow(value) {
     if (!value) {
@@ -16,110 +15,151 @@ function fmtWindow(value) {
     });
 }
 
+const STEPS = [
+    ['1', 'Masuk dengan akun peserta', 'Username & password dikirim panitia ke sekolah atau peserta.'],
+    ['2', 'Kerjakan babak yang dibuka', 'Penyisihan lebih dulu, final untuk peserta yang lolos.'],
+    ['3', 'Lihat hasil setelah diumumkan', 'Nilai dan peringkat muncul setelah panitia mengumumkan babak.'],
+];
+
 /**
  * Landing portal CBT: ringkas, tanpa undian, tanpa menu situs utama.
  * Tujuannya cuma dua: menjelaskan alur babak dan mengantar peserta ke login.
  */
 export default function CbtLanding({ schedule = [] }) {
+    const totalRounds = schedule.reduce((sum, subject) => sum + (subject.rounds?.length ?? 0), 0);
+
     return (
         <CbtLayout title="Portal Ujian">
-            <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 px-6 py-10 text-white shadow-xl sm:px-10">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-emerald-200/80">
-                    Computer Based Test
-                </p>
-                <h1 className="mt-3 text-3xl font-black leading-tight sm:text-4xl">
-                    Portal Ujian Olimpiade
-                </h1>
-                <p className="mt-3 max-w-xl text-sm leading-relaxed text-emerald-50/85">
-                    Ujian dikerjakan di halaman ini, terpisah dari portal pendaftaran. Masuk memakai username dan
-                    password yang diberikan panitia.
-                </p>
-                <div className="mt-6 flex flex-wrap gap-3">
-                    <Link
-                        href="/olimpiade/masuk"
-                        className="rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-emerald-950 shadow-sm hover:bg-emerald-50"
-                    >
-                        Masuk ujian
-                    </Link>
-                    <a
-                        href="https://wa.me/6285608589057"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="rounded-xl bg-white/10 px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/20"
-                    >
-                        Tanya panitia
-                    </a>
+            <section className="cbt-hero">
+                <div className="cbt-hero__grid">
+                    <div>
+                        <p className="cbt-eyebrow cbt-eyebrow--gold">Computer Based Test</p>
+                        <h1>
+                            Portal Ujian <em>Olimpiade</em>
+                        </h1>
+                        <p className="cbt-hero__lead">
+                            Ujian dikerjakan di halaman ini, terpisah dari portal pendaftaran. Masuk memakai username
+                            dan password yang diberikan panitia.
+                        </p>
+                        <div className="cbt-btnrow">
+                            <Link href="/olimpiade/masuk" className="cbt-btn cbt-btn--gold">
+                                Masuk ujian
+                            </Link>
+                            <a
+                                href="https://wa.me/6285608589057"
+                                target="_blank"
+                                rel="noreferrer"
+                                className="cbt-btn cbt-btn--light"
+                            >
+                                Tanya panitia
+                            </a>
+                        </div>
+                        <div className="cbt-hero__facts">
+                            <span>
+                                <strong>{schedule.length}</strong> mata pelajaran
+                            </span>
+                            <span>
+                                <strong>{totalRounds}</strong> babak ujian
+                            </span>
+                            <span>Nilai resmi dari panitia</span>
+                        </div>
+                    </div>
+
+                    <aside className="cbt-hero__art" aria-hidden="true">
+                        <div className="cbt-pass">
+                            <p className="cbt-pass__label">Kartu peserta</p>
+                            <p className="cbt-pass__title">Ujian Olimpiade</p>
+                            <dl className="cbt-pass__rows">
+                                <div>
+                                    <dt>Mata pelajaran</dt>
+                                    <dd>{schedule.length}</dd>
+                                </div>
+                                <div>
+                                    <dt>Babak</dt>
+                                    <dd>{totalRounds}</dd>
+                                </div>
+                                <div>
+                                    <dt>Akses</dt>
+                                    <dd className="cbt-pass__text">Akun peserta</dd>
+                                </div>
+                            </dl>
+                            <p className="cbt-pass__foot">Bawa username &amp; password saat ujian</p>
+                        </div>
+                    </aside>
                 </div>
             </section>
 
-            <section className="mt-6 grid gap-3 sm:grid-cols-3">
-                {[
-                    ['1', 'Masuk dengan akun peserta', 'Username & password dikirim panitia ke sekolah atau peserta.'],
-                    ['2', 'Kerjakan babak yang dibuka', 'Penyisihan lebih dulu, final untuk peserta yang lolos.'],
-                    ['3', 'Lihat hasil setelah diumumkan', 'Nilai dan peringkat muncul setelah panitia mengumumkan babak.'],
-                ].map(([no, title, body]) => (
-                    <div key={no} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-900 text-xs font-bold text-white">
-                            {no}
-                        </span>
-                        <p className="mt-2 text-sm font-bold text-slate-900">{title}</p>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-600">{body}</p>
-                    </div>
-                ))}
+            <section className="cbt-section">
+                <div className="cbt-section__head">
+                    <h2>Alur pengerjaan</h2>
+                </div>
+                <div className="cbt-steps">
+                    {STEPS.map(([no, title, body]) => (
+                        <div key={no} className="cbt-step">
+                            <span className="cbt-step__num">{no}</span>
+                            <h3>{title}</h3>
+                            <p>{body}</p>
+                        </div>
+                    ))}
+                </div>
             </section>
 
-            <section className="mt-6">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">Mapel & babak</h2>
+            <section className="cbt-section">
+                <div className="cbt-section__head">
+                    <h2>Mapel &amp; babak</h2>
+                </div>
 
                 {schedule.length === 0 ? (
-                    <p className="mt-3 rounded-2xl bg-white px-4 py-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">
-                        Jadwal ujian belum dibuka. Pantau pengumuman panitia.
-                    </p>
+                    <div className="cbt-panel">
+                        <p className="cbt-empty">Jadwal ujian belum dibuka. Pantau pengumuman panitia.</p>
+                    </div>
                 ) : (
-                    <div className="mt-3 space-y-3">
-                        {schedule.map((subject) => {
-                            const theme = subjectTheme(subject.name);
-
-                            return (
-                                <div key={subject.id} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-                                    <div className={`flex items-center justify-between gap-3 bg-gradient-to-r ${theme.gradient} px-4 py-3 text-white`}>
-                                        <div>
-                                            <p className="text-sm font-bold">{subject.name}</p>
-                                            {subject.competition && (
-                                                <p className="text-[11px] text-white/75">{subject.competition}</p>
-                                            )}
-                                        </div>
-                                        <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ring-1 ring-white/25">
-                                            {subject.rounds.length} babak
-                                        </span>
+                    <div>
+                        {schedule.map((subject) => (
+                            <article key={subject.id} className="cbt-subject">
+                                <div className="cbt-subject__head">
+                                    <div>
+                                        <p className="cbt-subject__name">{subject.name}</p>
+                                        {subject.competition && (
+                                            <p className="cbt-subject__sub">{subject.competition}</p>
+                                        )}
                                     </div>
-
-                                    <ul className="divide-y divide-slate-100">
-                                        {subject.rounds.map((round, index) => (
-                                            <li key={`${subject.id}-${index}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                                                <div>
-                                                    <p className="text-sm font-semibold text-slate-800">{round.name}</p>
-                                                    <p className="text-[11px] text-slate-500">
-                                                        {round.questions} soal · {round.duration} menit
-                                                        {round.qualifiers ? ` · ${round.qualifiers} peserta lolos` : ''}
-                                                    </p>
-                                                </div>
-                                                <p className="text-[11px] font-medium text-slate-500">
-                                                    {fmtWindow(round.opens_at)
-                                                        ? `Dibuka ${fmtWindow(round.opens_at)}`
-                                                        : 'Jadwal menyusul'}
-                                                </p>
-                                            </li>
-                                        ))}
-                                    </ul>
+                                    <span className="cbt-badge cbt-badge--muted">
+                                        {subject.rounds?.length ?? 0} babak
+                                    </span>
                                 </div>
-                            );
-                        })}
+
+                                <ul>
+                                    {(subject.rounds ?? []).map((round, index) => (
+                                        <li key={`${subject.id}-${index}`} className="cbt-roundline">
+                                            <div>
+                                                <p className="cbt-roundline__name">{round.name}</p>
+                                                <p className="cbt-roundline__meta">
+                                                    {round.questions} soal · {round.duration} menit
+                                                    {round.qualifiers
+                                                        ? ` · ${round.qualifiers} peserta lolos`
+                                                        : ''}
+                                                </p>
+                                            </div>
+                                            <p className="cbt-roundline__time">
+                                                {fmtWindow(round.opens_at)
+                                                    ? `Dibuka ${fmtWindow(round.opens_at)}`
+                                                    : 'Jadwal menyusul'}
+                                            </p>
+                                        </li>
+                                    ))}
+
+                                    {(subject.rounds?.length ?? 0) === 0 && (
+                                        <li className="cbt-empty">Babak belum disiapkan panitia.</li>
+                                    )}
+                                </ul>
+                            </article>
+                        ))}
                     </div>
                 )}
             </section>
 
-            <p className="mt-6 rounded-2xl bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900 ring-1 ring-amber-200">
+            <p className="cbt-notice cbt-section">
                 Simpan username dan password Anda. Bila hilang, minta reset ke panitia lewat WhatsApp
                 0856-0858-9057. Jangan membagikan akun kepada peserta lain.
             </p>

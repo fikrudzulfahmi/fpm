@@ -4,6 +4,8 @@
 @import './fpm-site.css';
 /* Tema panel admin & sekolah (memakai token yang sama). */
 @import './admin.css';
+/* Portal CBT olimpiade: semua aturan di-scope .cbt-app. */
+@import './cbt.css';
 /* Komponen bersama: modal, dialog konfirmasi, toast. */
 @import './components.css';
 

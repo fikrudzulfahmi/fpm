@@ -274,6 +274,8 @@ Route::middleware(['auth', 'admin', 'full-admin'])
         Route::post('/elearning', [AdminElearningController::class, 'store'])->name('elearning.store');
         Route::put('/elearning/{subject}', [AdminElearningController::class, 'update'])->name('elearning.update');
         Route::delete('/elearning/{subject}', [AdminElearningController::class, 'destroy'])->name('elearning.destroy');
+        // Rute literal harus di atas wildcard {subject} agar tidak dianggap subject.
+        Route::post('/elearning/soal/babak', [AdminElearningController::class, 'assignRound'])->name('elearning.questions.assign-round');
         Route::get('/elearning/{subject}/babak', [AdminElearningController::class, 'rounds'])->name('elearning.rounds');
         Route::post('/elearning/{subject}/babak', [AdminElearningController::class, 'storeRound'])->name('elearning.rounds.store');
         Route::put('/elearning/babak/{round}', [AdminElearningController::class, 'updateRound'])->name('elearning.rounds.update');
@@ -282,6 +284,10 @@ Route::middleware(['auth', 'admin', 'full-admin'])
         Route::get('/elearning/{subject}/soal', [AdminElearningController::class, 'questions'])->name('elearning.questions');
         Route::post('/elearning/{subject}/soal', [AdminElearningController::class, 'storeQuestion'])->name('elearning.questions.store');
         Route::post('/elearning/{subject}/soal/impor', [AdminElearningController::class, 'import'])->name('elearning.questions.import');
+        Route::get('/elearning/soal/template', [AdminElearningController::class, 'questionTemplate'])->name('elearning.questions.template');
+        Route::post('/elearning/{subject}/soal/impor-berkas', [AdminElearningController::class, 'importFile'])->name('elearning.questions.import-file');
+        Route::get('/elearning/{subject}/soal/ekspor', [AdminElearningController::class, 'exportQuestions'])->name('elearning.questions.export');
+        Route::post('/elearning/babak-standar', [AdminElearningController::class, 'bulkRounds'])->name('elearning.rounds.bulk');
         Route::put('/elearning/soal/{question}', [AdminElearningController::class, 'updateQuestion'])->name('elearning.questions.update');
         Route::delete('/elearning/soal/{question}', [AdminElearningController::class, 'destroyQuestion'])->name('elearning.questions.destroy');
         Route::get('/elearning/hasil', [AdminElearningController::class, 'results'])->name('elearning.results');
