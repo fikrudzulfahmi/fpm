@@ -38,9 +38,6 @@ class ExamController extends Controller
                 'year' => $event?->year,
             ],
             'schedule' => AuthController::publicSchedule(),
-            // Tombol mode uji dibuat tak terlihat. Hanya ada bila penguji sudah
-            // membuka tautan berkunci (?k=) atau flag uji dinyalakan.
-            'guestHidden' => GuestTestController::allowed($request),
         ]);
     }
 

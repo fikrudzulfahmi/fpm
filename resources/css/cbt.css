@@ -1927,29 +1927,20 @@
   line-height: 1.6;
 }
 
-/* Tombol mode uji developer — tak terlihat, hanya area klik kecil di sudut. */
-.cbt-secret {
-  position: fixed;
-  right: 12px;
-  bottom: 12px;
-  width: 14px;
-  height: 14px;
-  z-index: 40;
-  border-radius: 50%;
-  background: #064b3d;
-  opacity: 0.16;
-  transition: opacity 0.2s ease;
-  -webkit-tap-highlight-color: transparent;
+/* Tombol teks mode uji di footer portal. */
+.cbt-foot__uji {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid rgba(6, 75, 61, 0.3);
+  border-radius: 999px;
+  background: rgba(6, 75, 61, 0.05);
+  color: var(--cbt-green-800);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-decoration: none;
 }
 
-.cbt-secret::before {
-  content: '';
-  position: absolute;
-  inset: -17px;
-  border-radius: 50%;
-}
-
-.cbt-secret:hover,
-.cbt-secret:focus-visible {
-  opacity: 0.55;
+.cbt-foot__uji:hover {
+  background: rgba(6, 75, 61, 0.1);
+  border-color: rgba(6, 75, 61, 0.55);
 }

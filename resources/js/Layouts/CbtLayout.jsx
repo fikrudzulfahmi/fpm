@@ -73,9 +73,8 @@ export default function CbtLayout({ title, children, wide = false }) {
                             {event?.year ? ` ${event.year}` : ''} · SMKS Islam 1 Kota Blitar
                         </p>
                         <p>
-                            Bantuan panitia:{' '}
-                            <a href="https://wa.me/628568589057" target="_blank" rel="noreferrer">
-                                WhatsApp 0856-0858-9057
+                            <a href="/olimpiade/coba" className="cbt-foot__uji">
+                                Mode uji
                             </a>
                         </p>
                     </div>

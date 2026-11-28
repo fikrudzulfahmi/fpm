@@ -76,6 +76,9 @@ Route::prefix('olimpiade')->name('cbt.')->group(function () {
 
     // Mode uji developer: attempt tamu tanpa akun, hanya bila flag aktif.
     Route::get('/coba', [CbtGuestController::class, 'form'])->name('guest');
+    Route::post('/coba/kunci', [CbtGuestController::class, 'unlock'])
+        ->middleware('throttle:10,1')
+        ->name('guest.unlock');
     Route::post('/coba', [CbtGuestController::class, 'start'])
         ->middleware('throttle:20,1')
         ->name('guest.start');

@@ -28,7 +28,13 @@ class GuestTestController extends Controller
 
     public function form(Request $request): View
     {
-        $this->guard($request);
+        // Tanpa flag/kunci, halaman ini hanya meminta kunci uji; tidak ada
+        // soal yang bisa dibuka sebelum kunci benar.
+        if (! self::allowed($request)) {
+            abort_if(blank(config('fpm.cbt_guest_test_key')), 404);
+
+            return view('cbt.guest-key');
+        }
 
         $event = Event::current();
 
@@ -53,6 +59,24 @@ class GuestTestController extends Controller
             'eventName' => $event?->event_name,
             'eventYear' => $event?->year,
         ]);
+    }
+
+    /** Cocokkan kunci uji yang diketik penguji, lalu simpan di sesi. */
+    public function unlock(Request $request): RedirectResponse
+    {
+        $key = (string) config('fpm.cbt_guest_test_key');
+
+        abort_if(blank($key), 404);
+
+        $data = $request->validate(['k' => ['required', 'string', 'max:64']]);
+
+        if (! hash_equals($key, $data['k'])) {
+            return back()->withErrors(['k' => 'Kunci uji tidak cocok.']);
+        }
+
+        $request->session()->put(self::SESSION_KEY.':ok', true);
+
+        return redirect()->route('cbt.guest');
     }
 
     public function start(Request $request): RedirectResponse
