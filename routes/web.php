@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CertificateSettingController;
 use App\Http\Controllers\Admin\CompetitionController;
 use App\Http\Controllers\Admin\DocumentController as AdminDocumentController;
+use App\Http\Controllers\Admin\ElearningController as AdminElearningController;
 use App\Http\Controllers\Admin\ParticipantController;
 use App\Http\Controllers\Admin\CriterionController;
 use App\Http\Controllers\Admin\EventController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\ClaimController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LetterController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\ElearningController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\RegistrationController;
 use Illuminate\Support\Facades\Route;
@@ -55,6 +57,21 @@ Route::middleware('guest')->group(function () {
     Route::post('/klaim/daftar', [ClaimController::class, 'daftar'])
         ->middleware('throttle:10,1')
         ->name('klaim.daftar');
+});
+
+// Elearning olimpiade — ujian tamu (uji coba, tanpa akun) dan ruang ujian.
+Route::prefix('elearning')->name('elearning.')->group(function () {
+    Route::get('/tamu', [ElearningController::class, 'guestForm'])->name('guest');
+    Route::post('/tamu', [ElearningController::class, 'guestStart'])
+        ->middleware('throttle:20,1')
+        ->name('guest.start');
+
+    Route::get('/ujian/{attempt:access_token}', [ElearningController::class, 'attempt'])->name('attempt');
+    Route::post('/ujian/{attempt:access_token}/jawab', [ElearningController::class, 'answer'])
+        ->middleware('throttle:240,1')
+        ->name('answer');
+    Route::post('/ujian/{attempt:access_token}/selesai', [ElearningController::class, 'submit'])->name('submit');
+    Route::get('/hasil/{attempt:access_token}', [ElearningController::class, 'result'])->name('result');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
@@ -100,6 +117,13 @@ Route::middleware(['auth', 'school'])->group(function () {
     Route::post('/pendaftaran/{registration}/surat', [RegistrationController::class, 'uploadLetter'])
         ->middleware('throttle:10,1')
         ->name('pendaftaran.surat-unggah');
+
+    // Elearning olimpiade — daftar mapel & mulai ujian.
+    Route::get('/elearning', [ElearningController::class, 'index'])->name('elearning.index');
+    Route::get('/elearning/{subject}', [ElearningController::class, 'show'])->name('elearning.show');
+    Route::post('/elearning/{subject}/mulai', [ElearningController::class, 'start'])
+        ->middleware('throttle:20,1')
+        ->name('elearning.start');
 });
 
 /*
@@ -230,4 +254,17 @@ Route::middleware(['auth', 'admin', 'full-admin'])
         // Kriteria penilaian per cabang lomba.
         Route::put('/lomba/{competition}/kriteria', [CriterionController::class, 'sync'])
             ->name('lomba.kriteria');
+
+        // Elearning olimpiade: mapel per edisi, bank soal, rekap nilai.
+        Route::get('/elearning', [AdminElearningController::class, 'index'])->name('elearning.index');
+        Route::post('/elearning', [AdminElearningController::class, 'store'])->name('elearning.store');
+        Route::put('/elearning/{subject}', [AdminElearningController::class, 'update'])->name('elearning.update');
+        Route::delete('/elearning/{subject}', [AdminElearningController::class, 'destroy'])->name('elearning.destroy');
+        Route::get('/elearning/{subject}/soal', [AdminElearningController::class, 'questions'])->name('elearning.questions');
+        Route::post('/elearning/{subject}/soal', [AdminElearningController::class, 'storeQuestion'])->name('elearning.questions.store');
+        Route::post('/elearning/{subject}/soal/impor', [AdminElearningController::class, 'import'])->name('elearning.questions.import');
+        Route::put('/elearning/soal/{question}', [AdminElearningController::class, 'updateQuestion'])->name('elearning.questions.update');
+        Route::delete('/elearning/soal/{question}', [AdminElearningController::class, 'destroyQuestion'])->name('elearning.questions.destroy');
+        Route::get('/elearning/hasil', [AdminElearningController::class, 'results'])->name('elearning.results');
+        Route::get('/elearning/hasil/unduh', [AdminElearningController::class, 'export'])->name('elearning.export');
     });
