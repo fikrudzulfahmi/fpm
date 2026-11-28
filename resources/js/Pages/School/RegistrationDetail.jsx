@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import StatusBadge, { DocumentStatusBadge } from '../../Components/StatusBadge';
 import { formatDate, formatDateTime } from '../../lib/format';
@@ -16,6 +16,17 @@ export default function RegistrationDetail({ registration, enable_certificates, 
     const r = registration ?? {};
     const participants = r.participants ?? [];
     const isApproved = r.status === 'approved';
+    const letterMissing = Boolean(r.letter_missing) || !r.has_letter;
+    const letterForm = useForm({ letter: null });
+
+    const submitLetter = (e) => {
+        e.preventDefault();
+        letterForm.post(`/pendaftaran/${r.id}/surat`, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => letterForm.reset('letter'),
+        });
+    };
 
     return (
         <AppLayout title="Detail Pendaftaran">
@@ -133,7 +144,7 @@ export default function RegistrationDetail({ registration, enable_certificates, 
                             <Info label="Pendamping">{r.companion_name}</Info>
                             <Info label="WhatsApp">{r.companion_phone}</Info>
                             <Info label="Surat Rekomendasi">
-                                {r.has_letter ? (
+                                {r.has_letter && !r.letter_missing ? (
                                     <a
                                         href={`/pendaftaran/${r.id}/surat`}
                                         target="_blank"
@@ -142,6 +153,8 @@ export default function RegistrationDetail({ registration, enable_certificates, 
                                     >
                                         Lihat surat
                                     </a>
+                                ) : r.letter_missing ? (
+                                    <span className="text-rose-600">Berkas hilang dari server — unggah ulang</span>
                                 ) : (
                                     <span className="text-rose-600">Belum ada</span>
                                 )}
@@ -151,6 +164,43 @@ export default function RegistrationDetail({ registration, enable_certificates, 
                                 {r.event?.year ? ` ${r.event.year}` : ''}
                             </Info>
                         </dl>
+                    </section>
+
+                    <section className="panel panel--pad">
+                        <h3 className="panel__title mb-3">Unggah Ulang Surat Rekomendasi</h3>
+                        {letterMissing ? (
+                            <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                                Surat rekomendasi untuk pendaftaran ini tidak ada di server. Unggah berkas baru
+                                agar panitia bisa memeriksa dokumennya.
+                            </p>
+                        ) : (
+                            <p className="mb-3 text-sm text-slate-600">
+                                Ganti surat rekomendasi bila berkas sebelumnya salah atau tidak terbaca.
+                            </p>
+                        )}
+                        <form onSubmit={submitLetter} className="space-y-3">
+                            <input
+                                type="file"
+                                name="letter"
+                                accept=".pdf,.jpg,.jpeg,.png"
+                                onChange={(e) => letterForm.setData('letter', e.target.files?.[0] ?? null)}
+                                className={`block w-full cursor-pointer rounded-lg border bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-200 ${
+                                    letterForm.errors.letter ? 'border-rose-400' : 'border-slate-300'
+                                }`}
+                            />
+                            <p className="text-xs text-slate-500">Format PDF/JPG/PNG, maksimal 5 MB.</p>
+                            {letterForm.errors.letter && (
+                                <p className="text-xs font-medium text-rose-600">{letterForm.errors.letter}</p>
+                            )}
+                            <button
+                                type="submit"
+                                disabled={letterForm.processing || !letterForm.data.letter}
+                                className="rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+                                style={{ backgroundColor: 'var(--primary-color, #064b3d)' }}
+                            >
+                                {letterForm.processing ? 'Mengunggah…' : 'Unggah surat'}
+                            </button>
+                        </form>
                     </section>
 
                     <section className="panel panel--pad">

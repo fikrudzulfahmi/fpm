@@ -108,6 +108,9 @@ class RegistrationController extends Controller
                 'companion_name' => $registration->companion_name,
                 'companion_phone' => $registration->companion_phone,
                 'has_letter' => (bool) $registration->recommendation_letter_path,
+                'letter_missing' => $registration->recommendation_letter_path
+                    ? ! \Illuminate\Support\Facades\Storage::disk('local')->exists($registration->recommendation_letter_path)
+                    : false,
                 'verified_at' => $registration->verified_at?->toIso8601String(),
                 'verified_by' => $registration->verified_by,
                 'created_at' => $registration->created_at?->toIso8601String(),

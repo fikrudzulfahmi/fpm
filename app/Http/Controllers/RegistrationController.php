@@ -299,6 +299,61 @@ class RegistrationController extends Controller
     }
 
     /**
+     * Unggah ulang surat rekomendasi untuk pendaftaran milik sekolah yang login.
+     *
+     * Dipakai saat berkas lama hilang/rusak atau saat panitia meminta perbaikan.
+     * Status pendaftaran tidak diubah; hanya dokumen dan hasil pemeriksaannya
+     * yang direset ke `pending` supaya bisa diverifikasi ulang.
+     */
+    public function uploadLetter(Request $request, Registration $registration): RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user->isAdmin() && (int) $registration->school_id !== (int) $user->school_id) {
+            abort(403, 'Pendaftaran ini bukan milik sekolah Anda.');
+        }
+
+        $data = $request->validate([
+            'letter' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ]);
+
+        $file = $data['letter'];
+
+        $ext = match ($file->getMimeType()) {
+            'application/pdf' => 'pdf',
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            default => 'pdf',
+        };
+
+        $year = $registration->event?->year ?? Event::current()?->year ?? date('Y');
+        $path = 'letters/'.$year.'/'.Str::uuid().'.'.$ext;
+
+        Storage::disk('local')->putFileAs(dirname($path), $file, basename($path));
+
+        $old = $registration->recommendation_letter_path;
+
+        $registration->update([
+            'recommendation_letter_path' => $path,
+            'recommendation_letter_mime' => $file->getMimeType(),
+            'ai_status' => 'pending',
+            'ai_notes' => null,
+            'verified_at' => null,
+            'verified_by' => null,
+        ]);
+
+        if ($old && $old !== $path) {
+            Storage::disk('local')->delete($old);
+        }
+
+        if (config('queue.default') !== 'sync') {
+            VerifyLetterJob::dispatch($registration);
+        }
+
+        return back()->with('success', 'Surat rekomendasi berhasil diunggah ulang dan akan diperiksa panitia.');
+    }
+
+    /**
      * Normalisasi nilai gender dari request/form menjadi L / P / null.
      */
     private function resolveGender(?string $value): ?string
@@ -341,6 +396,11 @@ class RegistrationController extends Controller
                 'companion_name' => $registration->companion_name,
                 'companion_phone' => $registration->companion_phone,
                 'has_letter' => (bool) $registration->recommendation_letter_path,
+                // Berkas bisa hilang dari disk (mis. pembersihan manual) meski
+                // path masih tercatat; UI perlu tahu agar bisa minta unggah ulang.
+                'letter_missing' => $registration->recommendation_letter_path
+                    ? ! Storage::disk('local')->exists($registration->recommendation_letter_path)
+                    : false,
                 'verified_at' => $registration->verified_at?->toIso8601String(),
                 'created_at' => $registration->created_at?->toIso8601String(),
                 'competition' => $registration->competition,

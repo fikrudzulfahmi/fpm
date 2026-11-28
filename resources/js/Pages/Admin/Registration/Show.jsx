@@ -18,6 +18,17 @@ export default function RegistrationShow({ registration }) {
     const r = registration ?? {};
     const participants = r.participants ?? [];
     const [rejectOpen, setRejectOpen] = useState(false);
+    const letterMissing = Boolean(r.letter_missing) || !r.has_letter;
+    const letterForm = useForm({ letter: null });
+
+    const submitLetter = (e) => {
+        e.preventDefault();
+        letterForm.post(`/admin/pendaftaran/${r.id}/surat`, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => letterForm.reset('letter'),
+        });
+    };
 
     const approveForm = useForm({});
     const rejectForm = useForm({ rejection_reason: '' });
@@ -222,7 +233,7 @@ export default function RegistrationShow({ registration }) {
                                 )}
                             </Info>
                             <Info label="Surat Rekomendasi">
-                                {r.has_letter ? (
+                                {r.has_letter && !r.letter_missing ? (
                                     <a
                                         href={`/admin/pendaftaran/${r.id}/surat`}
                                         target="_blank"
@@ -231,6 +242,8 @@ export default function RegistrationShow({ registration }) {
                                     >
                                         Lihat surat
                                     </a>
+                                ) : r.letter_missing ? (
+                                    <span className="text-rose-600">Berkas hilang dari server</span>
                                 ) : (
                                     <span className="text-rose-600">Belum ada</span>
                                 )}
@@ -239,6 +252,38 @@ export default function RegistrationShow({ registration }) {
                                 {r.event?.event_name} {r.event?.year ?? ''}
                             </Info>
                         </dl>
+                    </section>
+
+                    <section className="panel panel--pad">
+                        <h3 className="panel__title mb-3">Unggah Surat Rekomendasi</h3>
+                        <p className="mb-3 text-sm text-slate-600">
+                            {letterMissing
+                                ? 'Berkas surat tidak ada di server. Unggah berkas pengganti agar dokumen bisa diperiksa ulang.'
+                                : 'Ganti surat rekomendasi bila berkas sebelumnya tidak terbaca.'}
+                        </p>
+                        <form onSubmit={submitLetter} className="space-y-3">
+                            <input
+                                type="file"
+                                name="letter"
+                                accept=".pdf,.jpg,.jpeg,.png"
+                                onChange={(e) => letterForm.setData('letter', e.target.files?.[0] ?? null)}
+                                className={`block w-full cursor-pointer rounded-lg border bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-200 ${
+                                    letterForm.errors.letter ? 'border-rose-400' : 'border-slate-300'
+                                }`}
+                            />
+                            <p className="text-xs text-slate-500">Format PDF/JPG/PNG, maksimal 5 MB.</p>
+                            {letterForm.errors.letter && (
+                                <p className="text-xs font-medium text-rose-600">{letterForm.errors.letter}</p>
+                            )}
+                            <button
+                                type="submit"
+                                disabled={letterForm.processing || !letterForm.data.letter}
+                                className="rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+                                style={{ backgroundColor: 'var(--primary-color, #064b3d)' }}
+                            >
+                                {letterForm.processing ? 'Mengunggah…' : 'Unggah surat'}
+                            </button>
+                        </form>
                     </section>
 
                     <section className="panel panel--pad">

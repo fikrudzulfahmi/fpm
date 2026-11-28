@@ -30,7 +30,7 @@ class LetterController extends Controller
         abort_if(! $path, 404, 'Pendaftaran ini tidak menyertakan surat rekomendasi.');
 
         $disk = Storage::disk('local');
-        abort_unless($disk->exists($path), 404, 'Berkas surat tidak ditemukan.');
+        abort_unless($disk->exists($path), 404, 'Berkas surat tidak ditemukan di server. Minta sekolah mengunggah ulang surat rekomendasi dari halaman detail pendaftaran.');
 
         $name = 'surat-rekomendasi-'.$registration->id.'.'.pathinfo($path, PATHINFO_EXTENSION);
 

@@ -96,6 +96,10 @@ Route::middleware(['auth', 'school'])->group(function () {
 
     Route::get('/pendaftaran/{registration}/surat', [LetterController::class, 'show'])
         ->name('pendaftaran.surat');
+
+    Route::post('/pendaftaran/{registration}/surat', [RegistrationController::class, 'uploadLetter'])
+        ->middleware('throttle:10,1')
+        ->name('pendaftaran.surat-unggah');
 });
 
 /*
@@ -145,6 +149,10 @@ Route::middleware(['auth', 'admin', 'full-admin'])
 
         Route::get('/pendaftaran/{registration}/surat', [LetterController::class, 'show'])
             ->name('pendaftaran.surat-unduh');
+
+        Route::post('/pendaftaran/{registration}/surat', [\App\Http\Controllers\RegistrationController::class, 'uploadLetter'])
+            ->middleware('throttle:10,1')
+            ->name('pendaftaran.surat-unggah');
 
         // Peserta per cabang lomba (daftar + undian nomor tampil)
         Route::get('/peserta-lomba', [ParticipantController::class, 'index'])
