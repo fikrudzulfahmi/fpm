@@ -30,9 +30,9 @@
         </table>
 
         <p class="note">
-            Kredensial dipakai untuk masuk portal ujian <b>/olimpiade</b>. Password digenerate panitia
-            tanpa huruf mirip (i, l, o, 0, 1). Halaman ini berisi data rahasia — cetak secukupnya dan
-            serahkan hanya kepada peserta atau pendamping sekolah.
+            Kredensial dipakai untuk masuk portal ujian <b>/olimpiade</b>. Password dibuat otomatis tanpa
+            huruf mirip (i, l, o, 0, 1). Dokumen berisi data rahasia — cetak secukupnya, serahkan hanya
+            kepada peserta atau pendamping sekolah, dan minta peserta mengganti password setelah masuk pertama.
         </p>
     @endif
 @endsection

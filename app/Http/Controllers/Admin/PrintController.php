@@ -11,6 +11,7 @@ use App\Models\OlympiadSubject;
 use App\Models\Participant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -24,6 +25,9 @@ class PrintController extends Controller
     {
         $event = $this->event();
         $this->guardCompetition($competition, $event);
+
+        // Cabang CBT (olimpiade) tidak memakai undian; urutan tampil tidak dicetak.
+        abort_if($this->usesCbt($competition), 404);
 
         $registrations = $competition->registrations()
             ->with(['school:id,school_name', 'participants:id,registration_id,full_name,nisn'])
@@ -43,13 +47,14 @@ class PrintController extends Controller
 
         return view('print.order', [
             'event' => $event,
+            'docNumber' => sprintf('%03d/URT/%s/%s', $competition->id, $event->shortCode(), $event->year),
             'competition' => $competition,
             'rows' => $rows,
             'isGroup' => $competition->isGroup(),
             'printedAt' => now(),
             'title' => 'Daftar Urutan Tampil',
             'docTitle' => 'Urutan Tampil',
-            'subtitle' => $competition->name.' — '.$rows->count().' peserta disetujui',
+            'subtitle' => 'Daftar nama peserta yang sudah disetujui panitia cabang lomba',
             'meta' => [
                 'Cabang lomba' => $competition->name,
                 'Jumlah peserta' => $rows->count().' peserta',
@@ -87,13 +92,15 @@ class PrintController extends Controller
 
         return view('print.accounts', [
             'event' => $event,
+            'confidential' => true,
+            'docNumber' => sprintf('%03d/AKUN/%s/%s', $competition->id, $event->shortCode(), $event->year),
             'competition' => $competition,
             'rows' => $rows,
             'quota' => Participant::CBT_QUOTA,
             'printedAt' => now(),
             'title' => 'Daftar Akun CBT Peserta',
             'docTitle' => 'Akun CBT',
-            'subtitle' => $competition->name.' — '.$ready.' dari '.$rows->count().' akun siap dipakai',
+            'subtitle' => 'Kredensial masuk portal ujian /olimpiade — serahkan kepada peserta atau pendamping sekolah',
             'meta' => [
                 'Cabang lomba' => $competition->name,
                 'Akun dibuat' => $ready.' dari '.$rows->count().' peserta',
@@ -172,6 +179,7 @@ class PrintController extends Controller
 
         return view('print.scores', [
             'event' => $event,
+            'docNumber' => sprintf('NILAI/%s/%s', $event->shortCode(), $event->year),
             'groups' => $groups,
             'subjects' => $subjects,
             'filter' => ['subject_id' => $subjectId],
@@ -231,5 +239,20 @@ class PrintController extends Controller
     private function guardCompetition(Competition $competition, Event $event): void
     {
         abort_if((int) $competition->event_id !== (int) $event->id, 404);
+    }
+
+    /**
+     * Cabang yang ujiannya lewat portal CBT (olimpiade): punya mapel CBT
+     * atau namanya mengandung "olimpiade".
+     */
+    private function usesCbt(Competition $competition): bool
+    {
+        if (OlympiadSubject::where('competition_id', $competition->id)->exists()) {
+            return true;
+        }
+
+        $label = Str::lower(trim(($competition->name ?? '').' '.($competition->slug ?? '')));
+
+        return Str::contains($label, ['olimpiade', 'olympiad']);
     }
 }

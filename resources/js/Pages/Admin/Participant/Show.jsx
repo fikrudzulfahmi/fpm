@@ -80,14 +80,16 @@ export default function ParticipantShow({ event, competition, registrations = []
                     ← Semua cabang
                 </Link>
                 <div className="flex flex-wrap gap-2">
-                    <a
-                        href={`/admin/peserta-lomba/${competition.id}/cetak-urutan`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                        Cetak urutan tampil
-                    </a>
+                    {!isCbt && (
+                        <a
+                            href={`/admin/peserta-lomba/${competition.id}/cetak-urutan`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                            Cetak urutan tampil
+                        </a>
+                    )}
                     {isCbt && (
                         <a
                             href={`/admin/peserta-lomba/${competition.id}/cetak-akun`}

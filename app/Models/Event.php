@@ -52,6 +52,26 @@ class Event extends Model
             ?? static::query()->latest('year')->first();
     }
 
+    /**
+     * Kode ringkas event untuk nomor dokumen, mis. "FPM-XII".
+     */
+    public function shortCode(): string
+    {
+        $name = $this->event_name ?: 'FPM';
+
+        $words = collect(preg_split('/\s+/', trim($name)))
+            ->reject(fn ($word) => $word === '' || preg_match('/^[IVXLCDM]{1,7}$/i', $word))
+            ->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->implode('');
+
+        // Nomor edisi diambil dari angka romawi di akhir nama event (mis. "… Muslim XII").
+        if (preg_match('/\b([IVXLCDM]{1,7})\s*$/i', trim($name), $match)) {
+            return $words.'-'.strtoupper($match[1]);
+        }
+
+        return $words.'-'.($this->year ?: '-');
+    }
+
     public function setting(): Setting
     {
         return $this->settings()->firstOrCreate([], [
