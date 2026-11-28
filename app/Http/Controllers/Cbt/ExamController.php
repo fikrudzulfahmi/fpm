@@ -38,8 +38,6 @@ class ExamController extends Controller
                 'year' => $event?->year,
             ],
             'schedule' => AuthController::publicSchedule(),
-            // Tautan mode uji hanya muncul saat flag developer dinyalakan.
-            'guestTest' => config('fpm.cbt_guest_test') ? route('cbt.guest') : null,
         ]);
     }
 
