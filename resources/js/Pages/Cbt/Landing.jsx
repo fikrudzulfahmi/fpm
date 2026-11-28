@@ -25,7 +25,7 @@ const STEPS = [
  * Landing portal CBT: ringkas, tanpa undian, tanpa menu situs utama.
  * Tujuannya cuma dua: menjelaskan alur babak dan mengantar peserta ke login.
  */
-export default function CbtLanding({ schedule = [] }) {
+export default function CbtLanding({ schedule = [], guestHidden = false }) {
     const totalRounds = schedule.reduce((sum, subject) => sum + (subject.rounds?.length ?? 0), 0);
 
     return (
@@ -164,6 +164,10 @@ export default function CbtLanding({ schedule = [] }) {
                 0856-0858-9057. Jangan membagikan akun kepada peserta lain.
             </p>
 
+            {/* Tombol mode uji untuk penguji: titik samar di pojok kanan bawah. */}
+            {guestHidden && (
+                <a href="/olimpiade/coba" className="cbt-secret" aria-label="Mode uji" title="Mode uji" />
+            )}
         </CbtLayout>
     );
 }

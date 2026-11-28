@@ -72,11 +72,6 @@ export default function CbtLayout({ title, children, wide = false }) {
                             Portal ujian olimpiade {eventName}
                             {event?.year ? ` ${event.year}` : ''} · SMKS Islam 1 Kota Blitar
                         </p>
-                        <p>
-                            <a href="/olimpiade/coba" className="cbt-foot__uji">
-                                Mode uji
-                            </a>
-                        </p>
                     </div>
                 </footer>
             </div>
