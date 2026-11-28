@@ -50,12 +50,6 @@ export default function CbtLayout({ title, children, wide = false }) {
                             </span>
                         </Link>
 
-                        {!participant && (
-                            <span className="cbt-btn cbt-btn--light cbt-btn--sm" style={{ cursor: 'default' }}>
-                                Mode uji coba
-                            </span>
-                        )}
-
                         {participant ? (
                             <div className="cbt-head__user">
                                 <div className="cbt-head__who">
