@@ -1930,12 +1930,26 @@
 /* Tombol mode uji developer — tak terlihat, hanya area klik kecil di sudut. */
 .cbt-secret {
   position: fixed;
-  right: 10px;
-  bottom: 10px;
-  width: 52px;
-  height: 52px;
-  opacity: 0;
+  right: 12px;
+  bottom: 12px;
+  width: 14px;
+  height: 14px;
   z-index: 40;
   border-radius: 50%;
+  background: #064b3d;
+  opacity: 0.16;
+  transition: opacity 0.2s ease;
   -webkit-tap-highlight-color: transparent;
+}
+
+.cbt-secret::before {
+  content: '';
+  position: absolute;
+  inset: -17px;
+  border-radius: 50%;
+}
+
+.cbt-secret:hover,
+.cbt-secret:focus-visible {
+  opacity: 0.55;
 }
