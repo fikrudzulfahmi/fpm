@@ -5,6 +5,8 @@ import AppLayout from '../../../Layouts/AppLayout';
 const EMPTY = {
     round_id: '',
     question_text: '',
+    image: null,
+    remove_image: false,
     options: { A: '', B: '', C: '', D: '', E: '' },
     answer_key: 'A',
     explanation: '',
@@ -35,6 +37,8 @@ export default function AdminElearningQuestions({ subject, questions = [], round
         form.setData({
             round_id: question.round_id ?? '',
             question_text: question.question_text,
+            image: null,
+            remove_image: false,
             options: { A: '', B: '', C: '', D: '', E: '', ...question.options },
             answer_key: question.answer_key,
             explanation: question.explanation ?? '',
@@ -50,6 +54,8 @@ export default function AdminElearningQuestions({ subject, questions = [], round
 
         const options = {
             preserveScroll: true,
+            // Gambar dikirim sebagai berkas, jadi form harus multipart.
+            forceFormData: true,
             onSuccess: () => {
                 setOpen(false);
                 setEditing(null);
@@ -345,6 +351,38 @@ export default function AdminElearningQuestions({ subject, questions = [], round
                                 />
                                 {form.errors.question_text && (
                                     <span className="mt-1 block text-xs text-rose-600">{form.errors.question_text}</span>
+                                )}
+                            </label>
+
+                            <label className="mt-3">
+                                Gambar soal (opsional)
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    onChange={(e) => form.setData('image', e.target.files?.[0] ?? null)}
+                                />
+                                <span className="cbt-small cbt-muted">
+                                    JPG/PNG/WebP, maks 4 MB. Dipakai untuk soal bergambar.
+                                </span>
+                                {editing?.image_url && (
+                                    <span className="mt-2 flex items-center gap-3">
+                                        <img
+                                            src={editing.image_url}
+                                            alt="Gambar soal saat ini"
+                                            style={{ maxHeight: 120, borderRadius: 8 }}
+                                        />
+                                        <label className="flex items-center gap-2 text-xs">
+                                            <input
+                                                type="checkbox"
+                                                checked={Boolean(form.data.remove_image)}
+                                                onChange={(e) => form.setData('remove_image', e.target.checked)}
+                                            />
+                                            Hapus gambar
+                                        </label>
+                                    </span>
+                                )}
+                                {form.errors.image && (
+                                    <span className="mt-1 block text-xs text-rose-600">{form.errors.image}</span>
                                 )}
                             </label>
 

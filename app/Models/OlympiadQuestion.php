@@ -7,12 +7,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OlympiadQuestion extends Model
 {
-    protected $fillable = ['subject_id', 'round_id', 'question_text', 'options', 'answer_key', 'explanation', 'is_active'];
+    protected $fillable = ['subject_id', 'round_id', 'question_text', 'image_path', 'options', 'answer_key', 'explanation', 'is_active'];
 
     protected $casts = [
         'options' => 'array',
         'is_active' => 'boolean',
     ];
+
+    /**
+     * URL gambar ilustrasi soal, null bila soal tidak punya gambar.
+     */
+    public function imageUrl(): ?string
+    {
+        return filled($this->image_path) ? asset($this->image_path) : null;
+    }
 
     public function subject(): BelongsTo
     {

@@ -223,6 +223,7 @@ class ExamController extends Controller
                     'no' => $index + 1,
                     'id' => $question->id,
                     'text' => $question->question_text,
+                    'image' => $question->imageUrl(),
                     'options' => $question->optionsForAttempt($attempt->id),
                 ];
             })
@@ -342,6 +343,7 @@ class ExamController extends Controller
             return [
                 'no' => $index + 1,
                 'text' => $question->question_text,
+                'image' => $question->imageUrl(),
                 'chosen' => $answer?->choice,
                 'correct' => $question->answer_key,
                 'is_correct' => (bool) ($answer?->is_correct),

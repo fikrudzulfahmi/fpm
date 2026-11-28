@@ -236,6 +236,12 @@ export default function CbtAttempt({ attempt, questions = [], answers = {}, flag
 
                                 <h1 className="ex-q">{current.text}</h1>
 
+                                {current.image && (
+                                    <figure className="ex-figure">
+                                        <img src={current.image} alt="Ilustrasi soal" loading="lazy" />
+                                    </figure>
+                                )}
+
                                 <div className="ex-opts">
                                     {current.options.map((option, index) => {
                                         const letter = String.fromCharCode(65 + index);

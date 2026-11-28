@@ -86,6 +86,11 @@ export default function CbtResult({ attempt, review = [] }) {
                                                 {item.is_correct ? 'Benar' : item.chosen ? 'Salah' : 'Kosong'}
                                             </span>
                                         </div>
+                                        {item.image && (
+                                            <figure className="ex-figure">
+                                                <img src={item.image} alt="Ilustrasi soal" loading="lazy" />
+                                            </figure>
+                                        )}
                                         <div className="cbt-reviewitem__opts">
                                             {Object.entries(item.options).map(([key, text]) => {
                                                 const isKey = key === item.correct;

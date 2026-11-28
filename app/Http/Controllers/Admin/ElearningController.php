@@ -143,6 +143,8 @@ class ElearningController extends Controller
                     'id' => $question->id,
                     'round_id' => $question->round_id,
                     'question_text' => $question->question_text,
+                    'image_path' => $question->image_path,
+                    'image_url' => $question->imageUrl(),
                     'options' => $question->optionList(),
                     'answer_key' => $question->answer_key,
                     'explanation' => $question->explanation,
@@ -156,6 +158,8 @@ class ElearningController extends Controller
         $data = $this->validatedQuestion($request);
         $this->ensureRoundBelongs($data['round_id'] ?? null, $subject->id);
 
+        $data['image_path'] = $this->storeQuestionImage($request);
+
         $subject->questions()->create($data);
 
         return back()->with('success', 'Soal ditambahkan.');
@@ -165,6 +169,8 @@ class ElearningController extends Controller
     {
         $data = $this->validatedQuestion($request);
         $this->ensureRoundBelongs($data['round_id'] ?? null, $question->subject_id);
+
+        $data['image_path'] = $this->storeQuestionImage($request, $question->image_path);
 
         $question->update($data);
 
@@ -757,6 +763,50 @@ class ElearningController extends Controller
     /**
      * @return array<string, mixed>
      */
+    /**
+     * Simpan gambar ilustrasi soal ke public/cbt/soal.
+     *
+     * Mengembalikan path relatif terhadap public root (null bila soal tanpa
+     * gambar). Gambar lama dihapus saat diganti atau saat panitia mencentang
+     * "hapus gambar", supaya folder tidak menumpuk berkas tak terpakai.
+     */
+    private function storeQuestionImage(Request $request, ?string $current = null): ?string
+    {
+        $request->validate([
+            'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'remove_image' => ['nullable', 'boolean'],
+        ]);
+
+        $path = $current;
+
+        if ($request->boolean('remove_image')) {
+            if ($path && is_file(public_path($path))) {
+                @unlink(public_path($path));
+            }
+
+            $path = null;
+        }
+
+        if ($file = $request->file('image')) {
+            $folder = public_path('cbt/soal');
+
+            if (! is_dir($folder)) {
+                mkdir($folder, 0775, true);
+            }
+
+            $name = 'soal-'.Str::random(12).'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $file->move($folder, $name);
+
+            if ($path && is_file(public_path($path))) {
+                @unlink(public_path($path));
+            }
+
+            $path = 'cbt/soal/'.$name;
+        }
+
+        return $path;
+    }
+
     private function validatedQuestion(Request $request): array
     {
         $data = $request->validate([

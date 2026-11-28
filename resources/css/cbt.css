@@ -1352,6 +1352,23 @@
   white-space: pre-line;
 }
 
+.ex-figure {
+  margin: 16px 0 4px;
+  padding: 10px;
+  border: 1px solid var(--cbt-line);
+  border-radius: 14px;
+  background: #fff;
+  text-align: center;
+}
+
+.ex-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+
 .ex-opts {
   display: grid;
   gap: 9px;
