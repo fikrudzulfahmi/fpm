@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Event;
+use App\Models\Registration;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -64,6 +65,30 @@ class HandleInertiaRequests extends Middleware
                 // Sekali tampil: sandi baru hasil reset panitia.
                 'reset_password' => fn () => $request->session()->get('reset_password'),
             ],
+            // Notifikasi sekali tampil setelah sekolah masuk: ada surat
+            // rekomendasi yang berkasnya hilang dari disk dan perlu diunggah ulang.
+            'letter_notice' => function () use ($request) {
+                $user = $request->user();
+
+                if (! $user || $user->role !== 'school' || ! $user->school_id) {
+                    return null;
+                }
+
+                if (! $request->session()->pull('show_letter_notice')) {
+                    return null;
+                }
+
+                $missing = Registration::missingLettersForSchool((int) $user->school_id);
+
+                if ($missing->isEmpty()) {
+                    return null;
+                }
+
+                return [
+                    'count' => $missing->count(),
+                    'url' => route('pendaftaran.show', $missing->first()->id),
+                ];
+            },
         ];
     }
 }

@@ -35,6 +35,24 @@ class Registration extends Model
         return $this->belongsTo(Competition::class);
     }
 
+    /**
+     * Pendaftaran milik satu sekolah yang path suratnya tercatat tetapi
+     * berkasnya tidak ada di disk (mis. terhapus saat bersih-bersih).
+     *
+     * @return \Illuminate\Support\Collection<int, self>
+     */
+    public static function missingLettersForSchool(int $schoolId)
+    {
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+
+        return static::query()
+            ->where('school_id', $schoolId)
+            ->whereNotNull('recommendation_letter_path')
+            ->get(['id', 'competition_id', 'recommendation_letter_path'])
+            ->reject(fn (self $r) => $disk->exists($r->recommendation_letter_path))
+            ->values();
+    }
+
     public function school(): BelongsTo
     {
         return $this->belongsTo(School::class);

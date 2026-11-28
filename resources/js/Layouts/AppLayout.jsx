@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { ToastProvider } from '../Components/Toast';
 import { ConfirmProvider } from '../Components/ConfirmProvider';
+import Modal from '../Components/Modal';
 
 function Icon({ path, className = '' }) {
     return (
@@ -51,6 +52,8 @@ export default function AppLayout({ title, children }) {
     const [collapsed, setCollapsed] = useState(false);
     const [sheet, setSheet] = useState(false);
     const [userMenu, setUserMenu] = useState(false);
+    const letterNotice = usePage().props.letter_notice ?? null;
+    const [letterOpen, setLetterOpen] = useState(Boolean(letterNotice));
 
     useEffect(() => {
         try {
@@ -180,6 +183,43 @@ export default function AppLayout({ title, children }) {
         <div className="fpm-admin">
             <ToastProvider>
                 <ConfirmProvider>
+                    <Modal
+                        open={letterOpen && Boolean(letterNotice)}
+                        onClose={() => setLetterOpen(false)}
+                        title="Surat rekomendasi perlu diunggah ulang"
+                        subtitle="Tindakan diperlukan agar dokumen bisa diverifikasi panitia"
+                        footer={
+                            <div className="flex flex-wrap items-center justify-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setLetterOpen(false)}
+                                    className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                                >
+                                    Ingatkan nanti
+                                </button>
+                                <Link
+                                    href={letterNotice?.url ?? '/dashboard'}
+                                    onClick={() => setLetterOpen(false)}
+                                    className="rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
+                                    style={{ backgroundColor: 'var(--primary-color, #064b3d)' }}
+                                >
+                                    Unggah sekarang
+                                </Link>
+                            </div>
+                        }
+                    >
+                        <div className="space-y-3 text-sm text-slate-700">
+                            <p>
+                                Ada <strong>{letterNotice?.count ?? 0} pendaftaran</strong> sekolah Anda yang
+                                surat rekomendasinya tidak lagi tersimpan di sistem, sehingga panitia belum
+                                bisa membuka dokumennya.
+                            </p>
+                            <p>
+                                Silakan buka detail pendaftaran, lalu unggah ulang surat rekomendasi
+                                (PDF/JPG/PNG, maksimal 5 MB). Data peserta dan status pendaftaran tidak berubah.
+                            </p>
+                        </div>
+                    </Modal>
                     <div className={`admin-shell${collapsed ? ' is-collapsed' : ''}`}>
                         <aside className="admin-side" aria-label="Menu panel">
                             <Link href="/dashboard" className="admin-brand" aria-label={eventName}>

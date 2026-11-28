@@ -82,6 +82,12 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
+        // Sekolah yang surat rekomendasinya hilang dari disk diberi notifikasi
+        // sekali setiap kali masuk; detailnya dihitung di HandleInertiaRequests.
+        if (Auth::user()->role === 'school' && Auth::user()->school_id) {
+            $request->session()->put('show_letter_notice', true);
+        }
+
         return redirect()->intended(route('dashboard'));
     }
 
