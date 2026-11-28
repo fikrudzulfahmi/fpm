@@ -82,6 +82,9 @@ Route::prefix('olimpiade')->name('cbt.')->group(function () {
         Route::post('/ujian/{attempt:access_token}/jawab', [CbtExamController::class, 'answer'])
             ->middleware('throttle:240,1')
             ->name('answer');
+        Route::post('/ujian/{attempt:access_token}/tanda', [CbtExamController::class, 'flag'])
+            ->middleware('throttle:240,1')
+            ->name('flag');
         Route::post('/ujian/{attempt:access_token}/selesai', [CbtExamController::class, 'submit'])->name('submit');
         Route::get('/hasil/{attempt:access_token}', [CbtExamController::class, 'result'])->name('result');
     });

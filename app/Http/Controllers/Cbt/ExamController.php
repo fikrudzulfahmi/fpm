@@ -239,7 +239,8 @@ class ExamController extends Controller
                 'total' => $items->count(),
             ],
             'questions' => $items,
-            'answers' => $attempt->answers()->pluck('choice', 'question_id'),
+            'answers' => $attempt->answers()->whereNotNull('choice')->pluck('choice', 'question_id'),
+            'flags' => $attempt->answers()->where('is_flagged', true)->pluck('question_id'),
         ]);
     }
 
@@ -269,6 +270,31 @@ class ExamController extends Controller
             'saved' => true,
             'answered' => $attempt->answers()->whereNotNull('choice')->count(),
             'seconds_left' => $attempt->secondsLeft(),
+        ]);
+    }
+
+    public function flag(Request $request, OlympiadAttempt $attempt): JsonResponse
+    {
+        $this->authorizeAttempt($request, $attempt);
+
+        abort_unless($attempt->isRunning(), 409, 'Waktu ujian sudah habis.');
+
+        $data = $request->validate([
+            'question_id' => ['required', 'integer'],
+            'flagged' => ['required', 'boolean'],
+        ]);
+
+        abort_unless(in_array($data['question_id'], $attempt->question_order ?? [], true), 422, 'Soal bukan bagian dari ujian ini.');
+
+        OlympiadAnswer::updateOrCreate(
+            ['attempt_id' => $attempt->id, 'question_id' => $data['question_id']],
+            ['is_flagged' => $data['flagged']]
+        );
+
+        return response()->json([
+            'saved' => true,
+            'flagged' => $data['flagged'],
+            'flagged_count' => $attempt->answers()->where('is_flagged', true)->count(),
         ]);
     }
 
