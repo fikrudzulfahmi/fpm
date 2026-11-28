@@ -91,14 +91,24 @@ export default function ParticipantShow({ event, competition, registrations = []
                         </a>
                     )}
                     {isCbt && (
-                        <a
-                            href={`/admin/peserta-lomba/${competition.id}/cetak-akun`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="rounded-lg border border-[#064b3d] bg-white px-4 py-2 text-sm font-semibold text-[#064b3d] hover:bg-[#064b3d]/5"
-                        >
-                            Cetak akun CBT
-                        </a>
+                        <>
+                            <a
+                                href={`/admin/peserta-lomba/${competition.id}/cetak-akun`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded-lg border border-[#064b3d] bg-white px-4 py-2 text-sm font-semibold text-[#064b3d] hover:bg-[#064b3d]/5"
+                            >
+                                Cetak akun CBT
+                            </a>
+                            <a
+                                href={`/admin/peserta-lomba/${competition.id}/cetak-kartu`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded-lg border border-[#064b3d] bg-[#064b3d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#05231e]"
+                            >
+                                Cetak kartu akun
+                            </a>
+                        </>
                     )}
                     {isCbt && (
                         <button

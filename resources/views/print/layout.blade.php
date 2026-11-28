@@ -104,8 +104,8 @@
 
         .kop__title {
             margin: 1.2mm 0 0;
-            font-size: 15.5pt;
-            line-height: 1.15;
+            font-size: 14.5pt;
+            line-height: 1.18;
             font-weight: 800;
             letter-spacing: .02em;
             text-transform: uppercase;
@@ -350,13 +350,13 @@
             <img class="kop__logo kop__logo--fpm" src="{{ asset('branding/print/logo-fpm.png') }}" alt="Lambang Festival Pelajar Muslim">
             <div class="kop__text">
                 <p class="kop__org">Panitia Festival Pelajar Muslim XII</p>
-                <p class="kop__title">SMK Islam 1 Blitar</p>
+                <p class="kop__title">SMKS Islam 1 Kota Blitar</p>
                 <p class="kop__addr">
                     Jl. Musi No. 6, Kepanjenkidul, Kota Blitar 66117, Jawa Timur<br>
                     fpm.smkislam1blitar.sch.id &middot; WhatsApp 0856-0858-9057
                 </p>
             </div>
-            <img class="kop__logo kop__logo--smk" src="{{ asset('branding/print/smk-islam-1-blitar.png') }}" alt="Lambang SMK Islam 1 Blitar">
+            <img class="kop__logo kop__logo--smk" src="{{ asset('branding/print/smk-islam-1-kota-blitar.png') }}" alt="Lambang SMKS Islam 1 Kota Blitar">
         </header>
 
         <div class="kop__rule"></div>

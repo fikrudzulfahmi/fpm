@@ -12,6 +12,7 @@ use App\Models\Participant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\View\View;
 
 /**
@@ -105,6 +106,86 @@ class PrintController extends Controller
                 'Cabang lomba' => $competition->name,
                 'Akun dibuat' => $ready.' dari '.$rows->count().' peserta',
                 'Kuota' => $rows->count().' / '.Participant::CBT_QUOTA.' akun',
+            ],
+        ]);
+    }
+
+    /**
+     * Unduh kartu akun CBT semua peserta cabang sebagai PDF (8 kartu/lembar).
+     */
+    public function cardsPdf(Competition $competition): \Symfony\Component\HttpFoundation\Response
+    {
+        $event = $this->event();
+        $this->guardCompetition($competition, $event);
+        abort_unless($this->usesCbt($competition), 404);
+
+        $rows = $this->cbtCardRows($competition);
+
+        return Pdf::loadView('print.cards-pdf', [
+            'event' => $event,
+            'competition' => $competition,
+            'school' => null,
+            'pages' => $rows->chunk(8),
+            'total' => $rows->count(),
+            'printedAt' => now(),
+        ])->setPaper('a4', 'portrait')->download('kartu-akun-cbt-'.$competition->id.'.pdf');
+    }
+
+    /**
+     * Baris kartu akun CBT (satu baris = satu peserta).
+     *
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function cbtCardRows(Competition $competition)
+    {
+        $registrationIds = $competition->registrations()
+            ->where('status', 'approved')
+            ->pluck('id');
+
+        return Participant::query()
+            ->with(['registration.school:id,school_name'])
+            ->whereIn('registration_id', $registrationIds)
+            ->whereNotNull('cbt_username')
+            ->orderBy('cbt_username')
+            ->get()
+            ->values()
+            ->map(fn (Participant $participant, $index) => [
+                'no' => $index + 1,
+                'name' => $participant->full_name,
+                'nisn' => $participant->nisn,
+                'school' => $participant->registration?->school?->school_name,
+                'username' => $participant->cbt_username,
+                'password' => $participant->cbt_password,
+            ]);
+    }
+
+    /**
+     * Kartu akun CBT: 8 kartu per lembar A4 (2 kolom x 4 baris), siap dipotong.
+     */
+    public function cards(Competition $competition): View
+    {
+        $event = $this->event();
+        $this->guardCompetition($competition, $event);
+        abort_unless($this->usesCbt($competition), 404);
+
+        $rows = $this->cbtCardRows($competition);
+
+        return view('print.cards', [
+            'event' => $event,
+            'confidential' => true,
+            'docNumber' => sprintf('%03d/KARTU/%s/%s', $competition->id, $event->shortCode(), $event->year),
+            'competition' => $competition,
+            'pages' => $rows->chunk(8),
+            'total' => $rows->count(),
+            'printedAt' => now(),
+            'downloadUrl' => route('admin.peserta.cetak-kartu-pdf', $competition),
+            'title' => 'Kartu Akun CBT Peserta',
+            'docTitle' => 'Kartu Akun CBT',
+            'subtitle' => 'Potong per kartu, serahkan kepada peserta atau pendamping sekolah',
+            'meta' => [
+                'Cabang lomba' => $competition->name,
+                'Jumlah kartu' => $rows->count().' kartu',
+                'Per lembar' => '8 kartu (2 x 4)',
             ],
         ]);
     }

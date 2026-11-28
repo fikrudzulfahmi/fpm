@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\ScoreController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\CbtCardController;
 use App\Http\Controllers\ClaimController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LetterController;
@@ -137,6 +138,12 @@ Route::middleware(['auth', 'school'])->group(function () {
     Route::post('/pendaftaran/{registration}/surat', [RegistrationController::class, 'uploadLetter'])
         ->middleware('throttle:10,1')
         ->name('pendaftaran.surat-unggah');
+
+    // Kartu akun CBT milik sekolah ini (8 kartu per lembar A4).
+    Route::get('/pendaftaran/{registration}/kartu-cbt', [CbtCardController::class, 'show'])
+        ->name('pendaftaran.kartu-cbt');
+    Route::get('/pendaftaran/{registration}/kartu-cbt.pdf', [CbtCardController::class, 'pdf'])
+        ->name('pendaftaran.kartu-cbt.pdf');
 });
 
 // Alias lama: sekolah yang masih mengetuk /elearning diarahkan ke portal CBT.
@@ -209,6 +216,10 @@ Route::middleware(['auth', 'admin', 'full-admin'])
             ->name('peserta.cetak-urutan');
         Route::get('/peserta-lomba/{competition}/cetak-akun', [PrintController::class, 'accounts'])
             ->name('peserta.cetak-akun');
+        Route::get('/peserta-lomba/{competition}/cetak-kartu', [PrintController::class, 'cards'])
+            ->name('peserta.cetak-kartu');
+        Route::get('/peserta-lomba/{competition}/cetak-kartu.pdf', [PrintController::class, 'cardsPdf'])
+            ->name('peserta.cetak-kartu-pdf');
 
         // Master sekolah
         Route::get('/sekolah', [SchoolController::class, 'index'])->name('sekolah.index');

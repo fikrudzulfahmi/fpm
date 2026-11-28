@@ -385,6 +385,10 @@ class RegistrationController extends Controller
         $setting = $registration->event?->setting();
         $publishScores = (bool) $setting?->publish_scores;
 
+        // Kartu akun CBT bisa diunduh sekolah kalau cabangnya memakai CBT dan
+        // pesertanya sudah punya kredensial.
+        $cbtCount = $registration->participants->whereNotNull('cbt_username')->count();
+
         return Inertia::render('School/RegistrationDetail', [
             'registration' => [
                 'id' => $registration->id,
@@ -409,6 +413,11 @@ class RegistrationController extends Controller
                 'participants' => $registration->participants,
                 'score' => ($publishScores && $registration->score) ? $registration->score : null,
             ],
+            'cbt' => $cbtCount > 0 ? [
+                'count' => $cbtCount,
+                'url' => route('pendaftaran.kartu-cbt', $registration),
+                'pdf' => route('pendaftaran.kartu-cbt.pdf', $registration),
+            ] : null,
             'enable_certificates' => (bool) $setting?->enable_certificates,
             'publish_scores' => $publishScores,
         ]);

@@ -12,7 +12,7 @@ function Info({ label, children }) {
     );
 }
 
-export default function RegistrationDetail({ registration, enable_certificates, publish_scores }) {
+export default function RegistrationDetail({ registration, enable_certificates, publish_scores, cbt }) {
     const r = registration ?? {};
     const participants = r.participants ?? [];
     const isApproved = r.status === 'approved';
@@ -47,6 +47,24 @@ export default function RegistrationDetail({ registration, enable_certificates, 
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={r.status} />
+                    {cbt && isApproved && (
+                        <>
+                            <a
+                                href={cbt.pdf}
+                                className="rounded-lg bg-[#064b3d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#05231e]"
+                            >
+                                Unduh kartu akun CBT
+                            </a>
+                            <a
+                                href={cbt.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded-lg border border-[#064b3d] bg-white px-4 py-2 text-sm font-semibold text-[#064b3d] hover:bg-[#064b3d]/5"
+                            >
+                                Lihat &amp; cetak kartu
+                            </a>
+                        </>
+                    )}
                 </div>
             </div>
 
