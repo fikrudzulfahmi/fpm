@@ -32,9 +32,10 @@ class GuestTestController extends Controller
 
         $event = Event::current();
 
+        // Mode uji sengaja mengabaikan status aktif mapel/babak supaya
+        // developer bisa memeriksa soal sebelum jadwal dibuka ke peserta.
         $rounds = OlympiadRound::query()
-            ->where('is_active', true)
-            ->whereHas('subject', fn ($q) => $q->where('is_active', true)->where('event_id', $event?->id))
+            ->whereHas('subject', fn ($q) => $q->where('event_id', $event?->id))
             ->with('subject:id,name')
             ->ordered()
             ->get()
@@ -66,7 +67,7 @@ class GuestTestController extends Controller
 
         $round = OlympiadRound::with('subject')->findOrFail($data['round_id']);
 
-        abort_unless($round->is_active && $round->subject?->is_active, 404);
+        abort_unless($round->subject?->event_id === Event::current()?->id, 404);
 
         $questionIds = $round->questions()->where('is_active', true)->pluck('id')->all();
 
