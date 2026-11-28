@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CompetitionController;
 use App\Http\Controllers\Admin\DocumentController as AdminDocumentController;
 use App\Http\Controllers\Admin\ElearningController as AdminElearningController;
 use App\Http\Controllers\Admin\ParticipantController;
+use App\Http\Controllers\Admin\PrintController;
 use App\Http\Controllers\Admin\CriterionController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\RegistrationController as AdminRegistrationController;
@@ -203,6 +204,12 @@ Route::middleware(['auth', 'admin', 'full-admin'])
         Route::post('/peserta-lomba/{competition}/undian', [ParticipantController::class, 'draw'])
             ->name('peserta.draw');
 
+        // Cetak untuk panitia: urutan tampil & daftar akun CBT peserta.
+        Route::get('/peserta-lomba/{competition}/cetak-urutan', [PrintController::class, 'order'])
+            ->name('peserta.cetak-urutan');
+        Route::get('/peserta-lomba/{competition}/cetak-akun', [PrintController::class, 'accounts'])
+            ->name('peserta.cetak-akun');
+
         // Master sekolah
         Route::get('/sekolah', [SchoolController::class, 'index'])->name('sekolah.index');
         Route::post('/sekolah', [SchoolController::class, 'store'])->name('sekolah.store');
@@ -295,4 +302,5 @@ Route::middleware(['auth', 'admin', 'full-admin'])
         Route::delete('/elearning/soal/{question}', [AdminElearningController::class, 'destroyQuestion'])->name('elearning.questions.destroy');
         Route::get('/elearning/hasil', [AdminElearningController::class, 'results'])->name('elearning.results');
         Route::get('/elearning/hasil/unduh', [AdminElearningController::class, 'export'])->name('elearning.export');
+        Route::get('/elearning/hasil/cetak', [PrintController::class, 'scores'])->name('elearning.cetak-nilai');
     });

@@ -58,6 +58,14 @@ export default function AdminElearningResults({ subjects = [], attempts = [], fi
                     >
                         Unduh CSV
                     </a>
+                    <a
+                        href={`/admin/elearning/hasil/cetak${filter.subject_id ? `?subject_id=${filter.subject_id}&auto=1` : '?auto=1'}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn--ghost btn--sm"
+                    >
+                        Cetak nilai akhir
+                    </a>
                 </div>
             </div>
 

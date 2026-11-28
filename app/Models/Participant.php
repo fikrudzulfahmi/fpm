@@ -56,7 +56,61 @@ class Participant extends Model
         return ['username' => $this->cbt_username, 'password' => $password];
     }
 
+    /**
+     * Kuota akun CBT per event: nomor urut 001..140.
+     */
+    public const CBT_QUOTA = 140;
+
+    /**
+     * Prefix username CBT: FPM + XII (12) + dua digit tahun event.
+     * Event 2027 -> FPM1227 + 3 digit urut, contoh FPM1227001.
+     */
+    public static function cbtUsernamePrefix(): string
+    {
+        $year = (int) (Event::current()?->year ?? date('Y'));
+
+        return 'FPM12'.substr((string) $year, -2);
+    }
+
+    /**
+     * Username berurutan: FPM1227001, FPM1227002, ... maksimal CBT_QUOTA.
+     * Bila kuota habis, pakai pola lama (NISN/nama) supaya pendaftaran tidak gagal.
+     */
     public static function makeCbtUsername(self $participant): string
+    {
+        $prefix = static::cbtUsernamePrefix();
+        $next = static::nextCbtNumber($prefix);
+
+        if ($next <= static::CBT_QUOTA) {
+            return $prefix.str_pad((string) $next, 3, '0', STR_PAD_LEFT);
+        }
+
+        return static::legacyCbtUsername($participant);
+    }
+
+    /**
+     * Nomor urut berikutnya untuk prefix tertentu (lanjut dari nomor terbesar).
+     */
+    public static function nextCbtNumber(string $prefix): int
+    {
+        $max = 0;
+
+        static::query()
+            ->where('cbt_username', 'like', $prefix.'%')
+            ->pluck('cbt_username')
+            ->each(function ($username) use ($prefix, &$max) {
+                if (preg_match('/^'.preg_quote($prefix, '/').'(\d{3})$/', (string) $username, $m)) {
+                    $max = max($max, (int) $m[1]);
+                }
+            });
+
+        return $max + 1;
+    }
+
+    /**
+     * Pola lama (NISN atau nama) — hanya dipakai bila kuota 140 sudah penuh.
+     */
+    public static function legacyCbtUsername(self $participant): string
     {
         $nisn = preg_replace('/\D/', '', (string) $participant->nisn);
 

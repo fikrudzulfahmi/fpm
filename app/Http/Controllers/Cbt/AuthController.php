@@ -46,9 +46,9 @@ class AuthController extends Controller
 
         $username = trim($data['username']);
 
+        // Username CBT memakai huruf besar (FPM1227001); terima input huruf kecil juga.
         $participant = Participant::query()
-            ->where('cbt_username', $username)
-            ->orWhere('cbt_username', strtolower($username))
+            ->whereRaw('UPPER(cbt_username) = ?', [strtoupper($username)])
             ->with('registration')
             ->first();
 
