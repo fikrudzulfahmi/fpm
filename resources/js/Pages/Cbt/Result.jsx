@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import CbtLayout from '../../Layouts/CbtLayout';
+import QuestionText from '../../Components/Cbt/QuestionText';
 
 function fmt(value) {
     if (!value) {
@@ -96,10 +97,10 @@ export default function CbtResult({ attempt, review = [], reviewLocked = false }
                                 return (
                                     <li key={item.no} className="cbt-reviewitem">
                                         <div className="cbt-reviewitem__head">
-                                            <p className="cbt-reviewitem__q">
-                                                <span className="cbt-tnum cbt-muted">{item.no}.</span>{' '}
-                                                <span>{item.text}</span>
-                                            </p>
+                                            <div className="cbt-reviewitem__q">
+                                                <span className="cbt-tnum cbt-muted">{item.no}.</span>
+                                                <QuestionText text={item.text} className="cbt-reviewitem__text" />
+                                            </div>
                                             <span className={`cbt-badge ${FLAG[flag] ?? 'cbt-badge--muted'}`}>
                                                 {reviewLocked
                                                     ? item.chosen

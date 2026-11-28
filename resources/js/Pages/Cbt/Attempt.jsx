@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import QuestionText from '../../Components/Cbt/QuestionText';
 
 /** Ambil token CSRF dari cookie Laravel (XSRF-TOKEN) untuk fetch AJAX. */
 function csrfToken() {
@@ -234,7 +235,9 @@ export default function CbtAttempt({ attempt, questions = [], answers = {}, flag
                                     </button>
                                 </div>
 
-                                <h1 className="ex-q">{current.text}</h1>
+                                <div className="ex-q" role="heading" aria-level={1}>
+                                    <QuestionText text={current.text} />
+                                </div>
 
                                 {current.image && (
                                     <figure className="ex-figure">

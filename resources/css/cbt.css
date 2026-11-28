@@ -1344,12 +1344,104 @@
 
 .ex-q {
   margin-top: 20px;
+  max-width: 72ch;
   font-family: var(--cbt-B);
-  font-size: clamp(15.5px, 1.6vw, 17px);
+  font-size: clamp(16px, 1.6vw, 17.5px);
   font-weight: 500;
-  line-height: 1.7;
+  line-height: 1.72;
+  letter-spacing: 0.002em;
   color: var(--cbt-ink);
-  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+/* Teks soal dipecah jadi paragraf dan daftar berbutir agar enak dibaca. */
+.qtext > p {
+  margin: 0 0 10px;
+}
+
+.qtext > p:last-child {
+  margin-bottom: 0;
+}
+
+.qtext .qlist {
+  margin: 10px 0 12px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.qtext .qlist li {
+  position: relative;
+  padding-left: 20px;
+  margin: 0;
+}
+
+.qtext .qlist--bullets li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0.72em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cbt-green-800, #0f6b56);
+}
+
+/* Kunci dikotom: nomor, sub-butir a./b., dan tujuan sejajar dalam kolom. */
+.qtext .qdik {
+  margin: 10px 0 12px;
+}
+
+.qtext .qdik__num {
+  display: block;
+  margin: 10px 0 3px;
+  font-weight: 700;
+  color: var(--cbt-green-900, #064b3d);
+}
+
+.qtext .qdik:first-child .qdik__num {
+  margin-top: 0;
+}
+
+.qtext .qdik__list {
+  margin: 0 0 0 10px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.qtext .qdik__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  padding-left: 10px;
+}
+
+.qtext .qdik__letter {
+  flex: none;
+  font-weight: 600;
+  color: var(--cbt-ink-2, #3c4a45);
+}
+
+.qtext .qdik__text {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.qtext .qdik__dots {
+  flex: 1 1 16px;
+  min-width: 16px;
+  align-self: baseline;
+  transform: translateY(-3px);
+  border-bottom: 1.5px dotted color-mix(in srgb, var(--cbt-ink, #12211d) 34%, transparent);
+}
+
+.qtext .qdik__target {
+  flex: none;
+  color: var(--cbt-ink-2, #3c4a45);
 }
 
 .ex-figure {
@@ -1415,6 +1507,8 @@
 .ex-opt__t {
   flex: 1;
   white-space: pre-line;
+  line-height: 1.58;
+  font-size: 15.5px;
 }
 
 .ex-opt__mark {
@@ -1883,7 +1977,20 @@
 
 .cbt-reviewitem__q span {
   font-weight: 400;
-  white-space: pre-line;
+}
+
+.cbt-reviewitem__text {
+  font-weight: 400;
+  margin-top: 4px;
+}
+
+.cbt-reviewitem__text > p {
+  margin: 0 0 6px;
+}
+
+.cbt-reviewitem__text .qlist {
+  margin: 6px 0;
+  font-weight: 400;
 }
 
 .cbt-optrow {
