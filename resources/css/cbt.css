@@ -1926,3 +1926,16 @@
   font-size: 12.5px;
   line-height: 1.6;
 }
+
+/* Tombol mode uji developer — tak terlihat, hanya area klik kecil di sudut. */
+.cbt-secret {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  width: 52px;
+  height: 52px;
+  opacity: 0;
+  z-index: 40;
+  border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
+}
